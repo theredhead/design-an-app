@@ -71,6 +71,8 @@ export interface AddEntityAction {
       history?: boolean;
       softDelete?: boolean;
       accessControl?: boolean;
+      abstract?: boolean;
+      embedded?: boolean;
     };
   };
 }
@@ -204,6 +206,9 @@ export const DesignActions = {
       history?: boolean;
       softDelete?: boolean;
       accessControl?: boolean;
+      abstract?: boolean;
+      embedded?: boolean;
+      versioned?: boolean;
     }
   ): AddEntityAction => ({
     type: DesignActionType.ADD_ENTITY,

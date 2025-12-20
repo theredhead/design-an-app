@@ -1,4 +1,11 @@
-import { Component, Input, Output, EventEmitter } from '@angular/core';
+import {
+  Component,
+  computed,
+  input,
+  Input,
+  Output,
+  EventEmitter,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -8,8 +15,13 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatSelectModule } from '@angular/material/select';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatCheckboxModule } from '@angular/material/checkbox';
-import { MatChipInput, MatChipRemove } from '@angular/material/chips';
+import {
+  MatChipInput,
+  MatChipRemove,
+  MatChipInputEvent,
+} from '@angular/material/chips';
 import { InspectorSelection } from './inspector-selection.model';
+import { EntityDefinition } from '@platform/common';
 @Component({
   selector: 'app-inspector-panel',
   standalone: true,
@@ -35,10 +47,32 @@ export class InspectorPanelComponent {
   ): sel is InspectorSelection & { data: object } {
     return !!sel && !!sel.data;
   }
-  @Input() selection: InspectorSelection | null = null;
 
+  @Input() selection: InspectorSelection | null = null;
+  public readonly entities = input<EntityDefinition[]>([]);
+  nonAbstractEntities = computed(() =>
+    this.entities().filter((e: EntityDefinition) => !e.abstract)
+  );
+
+  onAbstractChange() {
+    if (this.selection?.type === 'entity' && this.selection.data) {
+      if (this.selection.data.abstract) {
+        this.selection.data.embedded = false;
+      }
+      this.onSave();
+    }
+  }
+
+  onEmbeddedChange() {
+    if (this.selection?.type === 'entity' && this.selection.data) {
+      if (this.selection.data.embedded) {
+        this.selection.data.abstract = false;
+      }
+      this.onSave();
+    }
+  }
   @Output() save = new EventEmitter<InspectorSelection | null>();
-  @Output() close = new EventEmitter<void>();
+  @Output() closeInspector = new EventEmitter<void>();
   @Output() deselect = new EventEmitter<void>();
 
   onSave() {
@@ -46,7 +80,7 @@ export class InspectorPanelComponent {
   }
 
   onClose() {
-    this.close.emit();
+    this.closeInspector.emit();
   }
 
   onDeselect() {
@@ -69,7 +103,7 @@ export class InspectorPanelComponent {
     }
   }
 
-  addEnumValue(event: any) {
+  addEnumValue(event: MatChipInputEvent) {
     const input = event.input;
     const value = event.value?.trim();
     if (value && this.selection && this.selection.data) {

@@ -22,7 +22,10 @@
       <textarea matInput [(ngModel)]="selection.data.description" (blur)="onSave()"></textarea>
     </mat-form-field>
     <div class="w-100">
-      <mat-checkbox [(ngModel)]="selection.data.abstract" (change)="onSave()">Abstract</mat-checkbox>
+      <mat-checkbox [(ngModel)]="selection.data.abstract" [disabled]="selection.data.embedded" (change)="onAbstractChange()">Abstract</mat-checkbox>
+    </div>
+    <div class="w-100">
+      <mat-checkbox [(ngModel)]="selection.data.embedded" [disabled]="selection.data.abstract" (change)="onEmbeddedChange()">Embedded</mat-checkbox>
     </div>
     <div class="w-100">
       <mat-checkbox [(ngModel)]="selection.data.timestamps" (change)="onSave()">Timestamps</mat-checkbox>
@@ -35,12 +38,6 @@
     </div>
     <div class="w-100">
       <mat-checkbox [(ngModel)]="selection.data.softDelete" (change)="onSave()">Soft Delete</mat-checkbox>
-    </div>
-    <div class="w-100">
-      <mat-checkbox [(ngModel)]="selection.data.versioned" (change)="onSave()">Versioned</mat-checkbox>
-    </div>
-    <div class="w-100">
-      <mat-checkbox [(ngModel)]="selection.data.embedded" (change)="onSave()">Embedded</mat-checkbox>
     </div>
     <button mat-stroked-button color="warn" (click)="onDeselect()">Deselect</button>
   </ng-container>
@@ -106,7 +103,11 @@
     </mat-form-field>
     <mat-form-field appearance="outline" class="w-100">
       <mat-label>Target Entity</mat-label>
-      <input matInput [(ngModel)]="selection.data.targetEntity" (blur)="onSave()" />
+      <mat-select [(ngModel)]="selection.data.targetEntity" (selectionChange)="onSave()">
+        <mat-option *ngFor="let entity of nonAbstractEntities" [value]="entity.name">
+          {{ entity.displayName || entity.name }}
+        </mat-option>
+      </mat-select>
     </mat-form-field>
     <mat-form-field appearance="outline" class="w-100">
       <mat-label>Description</mat-label>

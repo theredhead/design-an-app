@@ -210,6 +210,16 @@ export class EntityDefinition {
    * Should be the name of another entity in the design, or undefined/null for no base.
    */
   public baseEntity?: EntityName;
+  /**
+   * Whether this entity is abstract (cannot be instantiated directly).
+   * Mutually exclusive with embedded.
+   */
+  public abstract = false;
+  /**
+   * Whether this entity is embedded (not a standalone table).
+   * Mutually exclusive with abstract.
+   */
+  public embedded = false;
 }
 
 /**
@@ -371,6 +381,8 @@ export class DesignDocumentBuilder {
       accessControl?: boolean;
       toStringFormat?: string;
       baseEntity?: EntityName;
+      abstract?: boolean;
+      embedded?: boolean;
     }
   ): this {
     const normalizedName =
@@ -389,6 +401,11 @@ export class DesignDocumentBuilder {
     entity.accessControl = config?.accessControl || false;
     entity.toStringFormat = config?.toStringFormat || '';
     entity.baseEntity = config?.baseEntity;
+    // Enforce mutual exclusivity: if abstract is true, embedded must be false and vice versa
+    entity.abstract = !!config?.abstract;
+    entity.embedded = !!config?.embedded;
+    if (entity.abstract) entity.embedded = false;
+    if (entity.embedded) entity.abstract = false;
     this.doc.entities.set(entityName, entity);
     return this;
   }

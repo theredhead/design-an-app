@@ -93,7 +93,12 @@ export function designReducer(
         softDelete: action.payload.config?.softDelete || false,
         accessControl: action.payload.config?.accessControl || false,
         toStringFormat: '',
+        abstract: !!action.payload.config?.abstract,
+        embedded: !!action.payload.config?.embedded,
       };
+      // Enforce mutual exclusivity
+      if (entity.abstract) entity.embedded = false;
+      if (entity.embedded) entity.abstract = false;
 
       const newDocument = {
         ...state.document,
