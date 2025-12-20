@@ -1,0 +1,48 @@
+.spacer {
+  flex: 1 1 auto;
+}
+
+.container {
+  position: absolute;
+  top: 64px;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.tabs {
+  flex-shrink: 0;
+}
+
+.tab-content {
+  flex: 1;
+  overflow: auto;
+  height: 100%;
+}
+
+.entity-editor-layout {
+  display: flex;
+  height: 100%;
+  overflow: hidden;
+
+  app-entity-list {
+    width: 300px;
+    flex-shrink: 0;
+    border-right: 1px solid #ddd;
+    height: 100%;
+    overflow: hidden;
+  }
+
+  app-entity-editor {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    overflow: hidden;
+  }
+}
+
+mat-toolbar button {
+  margin-left: 8px;
+}

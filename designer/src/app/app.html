@@ -1,0 +1,44 @@
+<mat-toolbar color="primary">
+  <span>{{ title }}</span>
+  <span class="spacer"></span>
+  <button mat-button (click)="onNew()">
+    <mat-icon>add</mat-icon> New
+  </button>
+  <button mat-button (click)="onImport()">
+    <mat-icon>upload_file</mat-icon> Import
+  </button>
+  <button mat-button (click)="onExport()">
+    <mat-icon>download</mat-icon> Export
+  </button>
+  <button mat-button (click)="onDocuments()">
+    <mat-icon>folder_open</mat-icon> Documents
+  </button>
+  <button mat-button (click)="onClear()">
+    <mat-icon>delete_forever</mat-icon> Clear All
+  </button>
+</mat-toolbar>
+
+<div class="container">
+  <mat-tab-group class="tabs" [selectedIndex]="currentTabIndex" (selectedIndexChange)="onTabChange($event)">
+    <mat-tab label="Entity Editor"></mat-tab>
+    <mat-tab label="Visual Schema"></mat-tab>
+    <mat-tab label="JSON View"></mat-tab>
+  </mat-tab-group>
+
+  <div class="tab-content">
+    @if (currentRoute === 'editor') {
+      <div class="entity-editor-layout">
+        <app-entity-list 
+          (entitySelected)="onEntitySelected($event)">
+        </app-entity-list>
+        <app-entity-editor></app-entity-editor>
+      </div>
+    }
+    @else if (currentRoute === 'schema') {
+      <app-schema-visual></app-schema-visual>
+    }
+    @else if (currentRoute === 'json') {
+      <app-json-view></app-json-view>
+    }
+  </div>
+</div>

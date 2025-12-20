@@ -1,96 +1,212 @@
-# Platform
+# Platform Design Application
 
-<a alt="Nx logo" href="https://nx.dev" target="_blank" rel="noreferrer"><img src="https://raw.githubusercontent.com/nrwl/nx/master/images/nx-logo.png" width="45"></a>
+A comprehensive platform for designing database entities, properties, and relations with transformation tools to generate working database schemas for multiple database engines.
 
-✨ Your new, shiny [Nx workspace](https://nx.dev) is ready ✨.
+## Overview
 
-[Learn more about this workspace setup and its capabilities](https://nx.dev/getting-started/intro#learn-nx?utm_source=nx_project&amp;utm_medium=readme&amp;utm_campaign=nx_projects) or run `npx nx graph` to visually explore what was created. Now, let's get you up to speed!
+This Nx monorepo contains a complete platform designer system that allows domain experts to design data models without needing deep database expertise. The platform includes:
 
-## Run tasks
+- **Designer Frontend** - Angular application for creating and managing design documents
+- **Backoffice Frontend** - Angular application for CRUD operations on designed entities
+- **Main Backend** - NestJS backend that handles database operations with Keycloak authentication
+- **Designer Backend** - NestJS backend for design document management
+- **Backoffice Backend** - NestJS backend for backoffice application
+- **Transform Tool** - CLI tool for transforming design documents to database schemas
+- **Shared Libraries**:
+  - `common` - Shared business logic, models, and transformation utilities
+  - `ui-kit` - Angular Material component library
+  - `ui-blocks` - Reusable Angular UI components with Storybook
 
-To run tasks with Nx use:
+## Architecture
 
-```sh
-npx nx <target> <project-name>
+### Design Document
+The core of the system is a JSON/YAML design document that describes:
+- **Entities** - Database tables with properties and relations
+- **Property Types** - String, email, datetime, boolean, number, JSON, etc.
+- **Relations** - One-to-one, one-to-many, many-to-one, many-to-many
+- **Features** - Audit trails, history tracking, soft delete, access control
+
+### Key Features
+- Database-agnostic design documents
+- Multi-database support (PostgreSQL, MySQL, SQLite, MS SQL)
+- Automatic schema generation
+- Built-in access control with Keycloak
+- Audit trails and history tracking
+- Soft delete functionality
+- Property validation and accessor pattern
+
+## Project Structure
+
+```
+apps/
+├── designer/                 # Designer Angular frontend
+├── backoffice/              # Backoffice Angular frontend
+├── designer-backend/        # Designer NestJS backend
+├── main-backend/            # Main data NestJS backend
+├── backoffice-backend/      # Backoffice NestJS backend
+└── transform-tool/          # CLI transformation tool
+
+libs/
+├── common/                  # Shared TypeScript library
+│   ├── design-document.ts   # Core design document model
+│   ├── property-accessors.ts # Property accessor implementations
+│   └── transform-utils.ts   # Schema transformation utilities
+├── ui-kit/                  # Angular Material components
+└── ui-blocks/               # UI component blocks with Storybook
 ```
 
-For example:
+## Getting Started
 
-```sh
-npx nx build myproject
+### Prerequisites
+- Node.js 18+ and npm
+- PostgreSQL, MySQL, or SQLite (for runtime)
+
+### Installation
+
+```bash
+npm install --legacy-peer-deps
 ```
 
-These targets are either [inferred automatically](https://nx.dev/concepts/inferred-tasks?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects) or defined in the `project.json` or `package.json` files.
+### Build All Projects
 
-[More about running tasks in the docs &raquo;](https://nx.dev/features/run-tasks?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-
-## Add new projects
-
-While you could add new projects to your workspace manually, you might want to leverage [Nx plugins](https://nx.dev/concepts/nx-plugins?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects) and their [code generation](https://nx.dev/features/generate-code?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects) feature.
-
-To install a new plugin you can use the `nx add` command. Here's an example of adding the React plugin:
-```sh
-npx nx add @nx/react
+```bash
+npx nx run-many --target=build --all
 ```
 
-Use the plugin's generator to create new projects. For example, to create a new React app or library:
+### Run Tests
 
-```sh
-# Generate an app
-npx nx g @nx/react:app demo
-
-# Generate a library
-npx nx g @nx/react:lib some-lib
+```bash
+npx nx run-many --target=test --all
 ```
 
-You can use `npx nx list` to get a list of installed plugins. Then, run `npx nx list <plugin-name>` to learn about more specific capabilities of a particular plugin. Alternatively, [install Nx Console](https://nx.dev/getting-started/editor-setup?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects) to browse plugins and generators in your IDE.
+### Development Servers
 
-[Learn more about Nx plugins &raquo;](https://nx.dev/concepts/nx-plugins?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects) | [Browse the plugin registry &raquo;](https://nx.dev/plugin-registry?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
+```bash
+# Designer frontend
+npx nx serve designer
 
-## Set up CI!
+# Backoffice frontend
+npx nx serve backoffice
 
-### Step 1
+# Designer backend
+npx nx serve designer-backend
 
-To connect to Nx Cloud, run the following command:
+# Main backend
+npx nx serve main-backend
 
-```sh
-npx nx connect
+# Backoffice backend
+npx nx serve backoffice-backend
 ```
 
-Connecting to Nx Cloud ensures a [fast and scalable CI](https://nx.dev/ci/intro/why-nx-cloud?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects) pipeline. It includes features such as:
+## Transform Tool Usage
 
-- [Remote caching](https://nx.dev/ci/features/remote-cache?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-- [Task distribution across multiple machines](https://nx.dev/ci/features/distribute-task-execution?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-- [Automated e2e test splitting](https://nx.dev/ci/features/split-e2e-tasks?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-- [Task flakiness detection and rerunning](https://nx.dev/ci/features/flaky-tasks?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
+The command-line tool transforms design documents into database schemas:
 
-### Step 2
-
-Use the following command to configure a CI workflow for your workspace:
-
-```sh
-npx nx g ci-workflow
+### Generate Schema
+```bash
+npx nx run transform-tool schema design.json --engine postgresql --output schema.sql
 ```
 
-[Learn more about Nx on CI](https://nx.dev/ci/intro/ci-with-nx#ready-get-started-with-your-provider?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
+### Generate Migration
+```bash
+npx nx run transform-tool migrate old-design.json new-design.json --engine postgresql --output migration.sql
+```
 
-## Install Nx Console
+### Validate Design Document
+```bash
+npx nx run transform-tool validate design.json
+```
 
-Nx Console is an editor extension that enriches your developer experience. It lets you run tasks, generate code, and improves code autocompletion in your IDE. It is available for VSCode and IntelliJ.
+Supported database engines:
+- `postgresql` - PostgreSQL
+- `mysql` - MySQL
+- `sqlite` - SQLite
+- `mssql` - Microsoft SQL Server
 
-[Install Nx Console &raquo;](https://nx.dev/getting-started/editor-setup?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
+## Libraries
 
-## Useful links
+### @platform/common
+Core shared library with:
+- Design document model and builder
+- Property accessor implementations
+- Schema transformation utilities
+- Database-agnostic type mappings
 
-Learn more:
+### @platform/ui-kit
+Angular Material component wrapper providing:
+- Material Design components
+- Consistent theming
+- Form controls
 
-- [Learn more about this workspace setup](https://nx.dev/getting-started/intro#learn-nx?utm_source=nx_project&amp;utm_medium=readme&amp;utm_campaign=nx_projects)
-- [Learn about Nx on CI](https://nx.dev/ci/intro/ci-with-nx?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-- [Releasing Packages with Nx release](https://nx.dev/features/manage-releases?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-- [What are Nx plugins?](https://nx.dev/concepts/nx-plugins?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
+### @platform/ui-blocks
+Reusable UI component blocks with:
+- Button, form, and layout components
+- Storybook documentation
+- Unit tests
 
-And join the Nx community:
-- [Discord](https://go.nx.dev/community)
-- [Follow us on X](https://twitter.com/nxdevtools) or [LinkedIn](https://www.linkedin.com/company/nrwl)
-- [Our Youtube channel](https://www.youtube.com/@nxdevtools)
-- [Our blog](https://nx.dev/blog?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
+## Testing
+
+Each library and application includes comprehensive unit tests:
+
+```bash
+# Test specific project
+npx nx test common
+npx nx test designer
+npx nx test transform-tool
+
+# Test all projects
+npx nx run-many --target=test --all
+```
+
+## Storybook
+
+View UI components in Storybook:
+
+```bash
+npx nx storybook ui-blocks
+```
+
+## Development Workflow
+
+1. Create or modify entities in the designer frontend
+2. Export design document as JSON
+3. Use transform tool to generate database schema
+4. Apply schema to target database
+5. Use backoffice application for CRUD operations
+
+## Access Control
+
+The platform implements a sophisticated access control system:
+- Member management with Keycloak validation
+- Group-based permissions
+- Role assignments at channel and record level
+- Hierarchical channel structure with permission inheritance
+
+## Technologies
+
+- **Frontend**: Angular 20, Angular Material, TypeScript
+- **Backend**: NestJS, TypeScript
+- **Authentication**: Keycloak
+- **Databases**: PostgreSQL, MySQL, SQLite, MS SQL
+- **Testing**: Jest, Vitest, Playwright
+- **Build**: Nx, esbuild, Vite
+- **Documentation**: Storybook
+
+## Nx Workspace
+
+This is an Nx monorepo. Use Nx commands to build, test, and serve applications:
+
+```bash
+# Show project graph
+npx nx graph
+
+# List all projects
+npx nx list
+
+# Run any target for a project
+npx nx <target> <project>
+```
+
+## License
+
+All rights reserved.

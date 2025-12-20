@@ -1,0 +1,17 @@
+{
+  "name": "transform-tool-e2e",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "application",
+  "implicitDependencies": ["transform-tool"],
+  "targets": {
+    "e2e": {
+      "executor": "@nx/jest:jest",
+      "outputs": ["{workspaceRoot}/coverage/{e2eProjectRoot}"],
+      "options": {
+        "jestConfig": "apps/transform-tool-e2e/jest.config.cts",
+        "passWithNoTests": true
+      },
+      "dependsOn": ["transform-tool:build", "transform-tool:serve"]
+    }
+  }
+}

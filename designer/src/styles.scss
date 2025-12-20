@@ -1,0 +1,38 @@
+/* You can add global styles to this file, and also import other style files */
+
+// Material Design 3 Theme - Customize colors below
+@use '@angular/material' as mat;
+
+@include mat.core();
+
+// Define Material 3 theme with custom colors
+// Change the hex colors to customize your theme
+$my-theme: mat.define-theme(
+  (
+    color: (
+      theme-type: light,
+      primary: mat.$violet-palette,
+      tertiary: mat.$cyan-palette,
+    ),
+    typography: (
+      brand-family: 'Roboto, sans-serif',
+      plain-family: 'Roboto, sans-serif',
+    ),
+    density: (
+      scale: 0,
+    ),
+  )
+);
+
+// Apply the Material 3 theme
+@include mat.all-component-themes($my-theme);
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: Roboto, 'Helvetica Neue', sans-serif;
+}
