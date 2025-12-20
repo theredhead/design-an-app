@@ -1,484 +1,140 @@
-import { Component, signal } from '@angular/core';
-import { inject } from '@angular/core';
+import { Component, effect, signal, inject } from '@angular/core';
 import { Router } from '@angular/router';
-import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
-import { MatCardModule } from '@angular/material/card';
-import { MatButtonModule } from '@angular/material/button';
-import { MatIconModule } from '@angular/material/icon';
-import { MatTableModule } from '@angular/material/table';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
-import { PropertyDefinition } from '@platform/common';
-import { DesignService } from '../services/design.service';
 import {
-  InspectorPanelComponent,
-  InspectorSelection,
-} from './inspector-panel.component';
+  EntityDefinition,
+  EntityIndexDefinition,
+  PropertyDefinition,
+  RelationDefinition,
+  asPropertyName,
+  asPropertyTypeName,
+  asEntityName,
+} from '@platform/common';
+import { DesignService } from '../services/design.service';
+import { InspectorPanelComponent } from './inspector-panel.component';
+import { InspectorSelection } from './inspector-selection.model';
+
+import { CommonModule } from '@angular/common';
+import { MatCardModule } from '@angular/material/card';
+import { MatIconModule } from '@angular/material/icon';
+import { EntityPropertiesSectionComponent } from './entity-properties-section.component';
+import { EntityRelationsSectionComponent } from './entity-relations-section.component';
+import { EntityIndicesSectionComponent } from './entity-indices-section.component';
 
 @Component({
   selector: 'app-entity-editor',
   standalone: true,
   imports: [
     CommonModule,
-    FormsModule,
     MatCardModule,
-    MatButtonModule,
     MatIconModule,
-    MatTableModule,
-    MatFormFieldModule,
-    MatInputModule,
+    EntityPropertiesSectionComponent,
+    EntityRelationsSectionComponent,
+    EntityIndicesSectionComponent,
     InspectorPanelComponent,
   ],
-  template: `
-    <div class="editor-container">
-      <div class="editor-main">
-        @if (entity(); as currentEntity) {
-        <mat-card>
-          <mat-card-header
-            (click)="onSelectEntity()"
-            [class.selected-header]="isEntitySelected()"
-            class="clickable-header"
-          >
-            <mat-card-title>
-              <div class="header">
-                <span>{{ currentEntity.name }}</span>
-                @if (currentEntity.isSystemEntity) {
-                <span class="system-badge">SYSTEM ENTITY</span>
-                }
-                <button mat-icon-button>
-                  <mat-icon>settings</mat-icon>
-                </button>
-              </div>
-            </mat-card-title>
-            <mat-card-subtitle>{{
-              currentEntity.description
-            }}</mat-card-subtitle>
-          </mat-card-header>
-
-          @if (currentEntity.isSystemEntity) {
-          <div class="system-warning">
-            <mat-icon>lock</mat-icon>
-            <span>This is a system entity and cannot be modified.</span>
-          </div>
-          }
-
-          <mat-card-content>
-            <!-- Entity Flags -->
-            @if (!currentEntity.isSystemEntity) {
-            <div class="flags-section">
-              <h3>Entity Features</h3>
-              <div class="flags">
-                <label>
-                  <input
-                    type="checkbox"
-                    [checked]="currentEntity.audit"
-                    (change)="toggleFlag('audit')"
-                  />
-                  Audit Trail (createdAt, updatedAt, etc.)
-                </label>
-                <label>
-                  <input
-                    type="checkbox"
-                    [checked]="currentEntity.history"
-                    (change)="toggleFlag('history')"
-                  />
-                  History Tracking
-                </label>
-                <label>
-                  <input
-                    type="checkbox"
-                    [checked]="currentEntity.softDelete"
-                    (change)="toggleFlag('softDelete')"
-                  />
-                  Soft Delete (isDeleted)
-                </label>
-                <label>
-                  <input
-                    type="checkbox"
-                    [checked]="currentEntity.accessControl"
-                    (change)="toggleFlag('accessControl')"
-                  />
-                  Access Control
-                </label>
-              </div>
-            </div>
-            }
-
-            <!-- Properties Section -->
-            <div class="properties-section">
-              <div class="section-header">
-                <h3>Properties</h3>
-                @if (!currentEntity.isSystemEntity) {
-                <button
-                  mat-raised-button
-                  color="primary"
-                  (click)="onAddProperty()"
-                >
-                  <mat-icon>add</mat-icon> Add Property
-                </button>
-                }
-              </div>
-
-              @if (currentEntity.properties.length > 0) {
-              <table mat-table [dataSource]="currentEntity.properties">
-                <ng-container matColumnDef="name">
-                  <th mat-header-cell *matHeaderCellDef>Name</th>
-                  <td mat-cell *matCellDef="let prop">
-                    <div class="name-cell">
-                      <div class="display-name">
-                        {{ prop.displayName || prop.name }}
-                      </div>
-                      <div class="normalized-name">{{ prop.name }}</div>
-                    </div>
-                  </td>
-                </ng-container>
-
-                <ng-container matColumnDef="type">
-                  <th mat-header-cell *matHeaderCellDef>Type</th>
-                  <td mat-cell *matCellDef="let prop">{{ prop.type }}</td>
-                </ng-container>
-
-                <ng-container matColumnDef="nullable">
-                  <th mat-header-cell *matHeaderCellDef>Nullable</th>
-                  <td mat-cell *matCellDef="let prop">
-                    @if (prop.isNullable) {
-                    <mat-icon>check</mat-icon>
-                    }
-                  </td>
-                </ng-container>
-
-                <ng-container matColumnDef="unique">
-                  <th mat-header-cell *matHeaderCellDef>Unique</th>
-                  <td mat-cell *matCellDef="let prop">
-                    @if (prop.isUnique) {
-                    <mat-icon>check</mat-icon>
-                    }
-                  </td>
-                </ng-container>
-
-                @if (!currentEntity.isSystemEntity) {
-                <ng-container matColumnDef="actions">
-                  <th mat-header-cell *matHeaderCellDef>Actions</th>
-                  <td mat-cell *matCellDef="let prop; let i = index">
-                    <button mat-icon-button (click)="onDeleteProperty(i)">
-                      <mat-icon>delete</mat-icon>
-                    </button>
-                  </td>
-                </ng-container>
-                }
-
-                <tr mat-header-row *matHeaderRowDef="propertyColumns"></tr>
-                <tr
-                  mat-row
-                  *matRowDef="let row; columns: propertyColumns; let i = index"
-                  (click)="onSelectProperty(row, i)"
-                  [class.selected-row]="isPropertySelected(i)"
-                  class="clickable-row"
-                ></tr>
-              </table>
-              } @if (currentEntity.properties.length === 0) {
-              <div class="empty">No properties defined yet</div>
-              }
-            </div>
-
-            <!-- Relations Section -->
-            <div class="relations-section">
-              <div class="section-header">
-                <h3>Relations</h3>
-                @if (!currentEntity.isSystemEntity) {
-                <button
-                  mat-raised-button
-                  color="primary"
-                  (click)="onAddRelation()"
-                >
-                  <mat-icon>add</mat-icon> Add Relation
-                </button>
-                }
-              </div>
-
-              @if (currentEntity.relations.length > 0) {
-              <table mat-table [dataSource]="currentEntity.relations">
-                <ng-container matColumnDef="name">
-                  <th mat-header-cell *matHeaderCellDef>Name</th>
-                  <td mat-cell *matCellDef="let rel">
-                    <div class="name-cell">
-                      <div class="display-name">
-                        {{ rel.displayName || rel.name }}
-                      </div>
-                      <div class="normalized-name">{{ rel.name }}</div>
-                    </div>
-                  </td>
-                </ng-container>
-
-                <ng-container matColumnDef="type">
-                  <th mat-header-cell *matHeaderCellDef>Type</th>
-                  <td mat-cell *matCellDef="let rel">{{ rel.relationType }}</td>
-                </ng-container>
-
-                <ng-container matColumnDef="target">
-                  <th mat-header-cell *matHeaderCellDef>Target Entity</th>
-                  <td mat-cell *matCellDef="let rel">{{ rel.targetEntity }}</td>
-                </ng-container>
-
-                @if (!currentEntity.isSystemEntity) {
-                <ng-container matColumnDef="actions">
-                  <th mat-header-cell *matHeaderCellDef>Actions</th>
-                  <td mat-cell *matCellDef="let rel; let i = index">
-                    <button mat-icon-button (click)="onDeleteRelation(i)">
-                      <mat-icon>delete</mat-icon>
-                    </button>
-                  </td>
-                </ng-container>
-                }
-
-                <tr mat-header-row *matHeaderRowDef="relationColumns"></tr>
-                <tr
-                  mat-row
-                  *matRowDef="let row; columns: relationColumns; let i = index"
-                  (click)="onSelectRelation(row, i)"
-                  [class.selected-row]="isRelationSelected(i)"
-                  class="clickable-row"
-                ></tr>
-              </table>
-              } @if (currentEntity.relations.length === 0) {
-              <div class="empty">No relations defined yet</div>
-              }
-            </div>
-          </mat-card-content>
-        </mat-card>
-        } @else {
-        <mat-card class="no-selection">
-          <mat-card-content>
-            <mat-icon>description</mat-icon>
-            <p>Select an entity to edit or create a new one</p>
-          </mat-card-content>
-        </mat-card>
-        }
-      </div>
-
-      <div class="editor-inspector">
-        <app-inspector-panel
-          [selection]="inspectorSelection()"
-          (save)="onInspectorSave($event)"
-          (closed)="onInspectorClose()"
-        ></app-inspector-panel>
-      </div>
-    </div>
-  `,
-  styles: [
-    `
-      .editor-container {
-        display: flex;
-        height: 100%;
-        gap: 0;
-      }
-
-      .editor-main {
-        flex: 1;
-        overflow-y: auto;
-        min-width: 0;
-        display: flex;
-        flex-direction: column;
-      }
-
-      .editor-main > mat-card {
-        height: 100%;
-        display: flex;
-        flex-direction: column;
-      }
-
-      .editor-inspector {
-        width: 350px;
-        flex-shrink: 0;
-        height: 100%;
-        overflow-y: auto;
-      }
-
-      .clickable-header {
-        cursor: pointer;
-        transition: background-color 0.2s;
-      }
-
-      .clickable-header:hover {
-        background-color: rgba(0, 0, 0, 0.04);
-      }
-
-      .selected-header {
-        background-color: rgba(63, 81, 181, 0.08) !important;
-      }
-
-      .clickable-row {
-        cursor: pointer;
-      }
-
-      .clickable-row:hover {
-        background-color: rgba(0, 0, 0, 0.04);
-      }
-
-      .selected-row {
-        background-color: rgba(63, 81, 181, 0.08) !important;
-      }
-
-      .name-cell {
-        display: flex;
-        flex-direction: column;
-        gap: 2px;
-      }
-
-      .display-name {
-        font-weight: 500;
-      }
-
-      .normalized-name {
-        font-size: 0.85rem;
-        color: rgba(0, 0, 0, 0.6);
-        font-family: monospace;
-      }
-
-      .header {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        width: 100%;
-      }
-
-      .flags-section,
-      .properties-section,
-      .relations-section {
-        margin: 20px 0;
-      }
-
-      .flags {
-        display: flex;
-        flex-direction: column;
-        gap: 8px;
-      }
-
-      .flags label {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        cursor: pointer;
-      }
-
-      .section-header {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        margin-bottom: 16px;
-      }
-
-      .section-header h3 {
-        margin: 0;
-      }
-
-      .name-section {
-        margin-bottom: 24px;
-      }
-
-      .name-section .full-width {
-        width: 100%;
-        margin-bottom: 8px;
-      }
-
-      .normalized-name {
-        margin-top: 0;
-        padding-left: 14px;
-        color: rgba(0, 0, 0, 0.6);
-      }
-
-      table {
-        width: 100%;
-      }
-
-      .empty {
-        text-align: center;
-        padding: 20px;
-        color: #999;
-      }
-
-      .no-selection {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        height: 100%;
-        text-align: center;
-      }
-
-      .no-selection mat-icon {
-        font-size: 64px;
-        width: 64px;
-        height: 64px;
-        color: #ddd;
-      }
-
-      .no-selection p {
-        color: #999;
-      }
-
-      .system-badge {
-        background: #1976d2;
-        color: white;
-        padding: 4px 8px;
-        border-radius: 4px;
-        font-size: 0.75rem;
-        font-weight: 600;
-      }
-
-      .system-warning {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        padding: 12px 16px;
-        background: #e3f2fd;
-        color: #1976d2;
-        border-left: 4px solid #1976d2;
-        margin: 16px;
-      }
-
-      .system-warning mat-icon {
-        font-size: 20px;
-        width: 20px;
-        height: 20px;
-      }
-    `,
-  ],
+  templateUrl: 'entity-editor.component.html',
+  styleUrls: ['entity-editor.component.scss'],
 })
 export class EntityEditorComponent {
   // Use signal from service
-  entity: any;
-  inspectorSelection = signal<InspectorSelection>(null);
+  get entity(): EntityDefinition | null {
+    return this.designService.selectedEntity();
+  }
+  inspectorSelection = signal<InspectorSelection | null>(null);
+
+  // Deselect handler for clicking background
+  onDeselect(event: MouseEvent): void {
+    if (event.target === event.currentTarget) {
+      this.inspectorSelection.set({
+        type: 'document',
+        data: this.designService.getCurrentDocument(),
+      });
+      this.designService.selectEntity(null);
+    }
+  }
+
+  // Deselect handler for explicit panel action
+  onDeselectPanel(): void {
+    this.inspectorSelection.set({
+      type: 'document',
+      data: this.designService.getCurrentDocument(),
+    });
+    this.designService.selectEntity(null);
+  }
+
+  onAddIndex(): void {
+    const entity = this.entity;
+    if (!entity) return;
+    const baseName = 'new_index';
+    let name = baseName;
+    let counter = 1;
+    const existingNames = new Set(
+      (entity.indices ?? []).map((idx: EntityIndexDefinition) => idx.name)
+    );
+    while (existingNames.has(name)) {
+      name = `${baseName}_${counter++}`;
+    }
+    const newIndex: EntityIndexDefinition = {
+      name,
+      properties: [],
+      sortOrder: 'asc',
+    };
+    entity.indices = [...(entity.indices || []), newIndex];
+    this.designService.updateEntity(entity.name, entity);
+    this.onSelectIndex(entity.indices.length - 1, newIndex);
+  }
+
+  onSelectIndex(index: number, indexDef: EntityIndexDefinition): void {
+    const entity = this.entity;
+    if (!entity) return;
+    this.inspectorSelection.set({
+      type: 'index',
+      data: indexDef,
+      entityName: entity.name,
+      index,
+    });
+  }
 
   get propertyColumns() {
-    const entity = this.entity();
+    const entity = this.entity;
     return entity?.isSystemEntity
       ? ['name', 'type', 'nullable', 'unique']
       : ['name', 'type', 'nullable', 'unique', 'actions'];
   }
 
   get relationColumns() {
-    const entity = this.entity();
+    const entity = this.entity;
     return entity?.isSystemEntity
       ? ['name', 'type', 'target']
       : ['name', 'type', 'target', 'actions'];
   }
 
-  constructor(private designService: DesignService) {
-    this.entity = this.designService.selectedEntity;
+  private designService = inject(DesignService);
 
+  constructor() {
     // Show document metadata when no entity is selected
-    if (!this.entity()) {
+    if (!this.entity) {
       this.inspectorSelection.set({
         type: 'document',
         data: this.designService.getCurrentDocument(),
       });
     }
+
+    // Only auto-switch inspector to entity if nothing or document is selected
+    effect(() => {
+      const entity = this.entity;
+      const selection = this.inspectorSelection();
+      if (entity && (!selection || selection.type === 'document')) {
+        this.inspectorSelection.set({
+          type: 'entity',
+          data: entity,
+        });
+      }
+    });
   }
 
   onSelectEntity(): void {
-    const currentEntity = this.entity();
+    const currentEntity = this.entity;
     if (!currentEntity) return;
     this.inspectorSelection.set({
       type: 'entity',
@@ -492,7 +148,7 @@ export class EntityEditorComponent {
   }
 
   onSelectProperty(property: PropertyDefinition, index: number): void {
-    const currentEntity = this.entity();
+    const currentEntity = this.entity;
     if (!currentEntity) return;
     this.inspectorSelection.set({
       type: 'property',
@@ -513,8 +169,8 @@ export class EntityEditorComponent {
     ]);
   }
 
-  onSelectRelation(relation: any, index: number): void {
-    const currentEntity = this.entity();
+  onSelectRelation(relation: RelationDefinition, index: number): void {
+    const currentEntity = this.entity;
     if (!currentEntity) return;
     this.inspectorSelection.set({
       type: 'relation',
@@ -554,7 +210,7 @@ export class EntityEditorComponent {
     return selection?.type === 'relation' && selection.index === index;
   }
 
-  onInspectorSave(selection: InspectorSelection): void {
+  onInspectorSave(selection: InspectorSelection | null): void {
     if (!selection) return;
 
     if (selection.type === 'document') {
@@ -578,19 +234,18 @@ export class EntityEditorComponent {
   }
 
   onInspectorClose(): void {
-    // Reset to document metadata if no entity is selected
-    if (!this.entity()) {
-      this.inspectorSelection.set({
-        type: 'document',
-        data: this.designService.getCurrentDocument(),
-      });
-    } else {
-      this.inspectorSelection.set(null);
+    // If an entity is selected, deselect it to show document metadata
+    if (this.entity) {
+      this.designService.selectEntity(null);
     }
+    this.inspectorSelection.set({
+      type: 'document',
+      data: this.designService.getCurrentDocument(),
+    });
   }
 
   onDisplayNameChange(): void {
-    const currentEntity = this.entity();
+    const currentEntity = this.entity;
     if (!currentEntity) return;
     if (currentEntity.isSystemEntity) {
       return;
@@ -601,7 +256,7 @@ export class EntityEditorComponent {
   }
 
   toggleFlag(flag: string): void {
-    const currentEntity = this.entity();
+    const currentEntity = this.entity;
     if (currentEntity) {
       if (currentEntity.isSystemEntity) {
         alert('Cannot modify system entities');
@@ -609,43 +264,49 @@ export class EntityEditorComponent {
       }
       const updated = {
         ...currentEntity,
-        [flag]: !(currentEntity as any)[flag],
+        [flag]: !(currentEntity as unknown as Record<string, unknown>)[flag],
       };
       this.designService.updateEntity(currentEntity.name, updated);
     }
   }
 
   onAddProperty(): void {
-    const currentEntity = this.entity();
+    const currentEntity = this.entity;
     if (!currentEntity) return;
     if (currentEntity.isSystemEntity) {
       alert('Cannot modify system entities');
       return;
     }
 
-    const name = prompt('Property name:');
-    if (!name) return;
-
-    const type = prompt('Property type:', 'string');
-    if (!type) return;
-
+    // Create a new property with placeholder values and select it in the inspector
+    const baseName = 'new_property';
+    let name = baseName;
+    let counter = 1;
+    const existingNames = new Set(
+      currentEntity.properties.map((p: PropertyDefinition) => p.name)
+    );
+    while (existingNames.has(asPropertyName(name))) {
+      name = `${baseName}_${counter++}`;
+    }
     const property: PropertyDefinition = {
-      displayName: name,
-      name: name as any,
-      labelText: name,
+      displayName: '',
+      name: asPropertyName(name),
+      labelText: '',
       helpText: '',
       description: '',
-      type: type as any,
+      type: asPropertyTypeName('string'),
       isNullable: false,
       isUnique: false,
       validators: [],
     };
-
     this.designService.addProperty(currentEntity.name, property);
+    // Select the new property in the inspector
+    const index = currentEntity.properties.length;
+    this.onSelectProperty(property, index);
   }
 
   onDeleteProperty(index: number): void {
-    const currentEntity = this.entity();
+    const currentEntity = this.entity;
     if (!currentEntity) return;
     if (currentEntity.isSystemEntity) {
       alert('Cannot modify system entities');
@@ -657,38 +318,68 @@ export class EntityEditorComponent {
   }
 
   onAddRelation(): void {
-    const currentEntity = this.entity();
+    const currentEntity = this.entity;
     if (!currentEntity) return;
     if (currentEntity.isSystemEntity) {
       alert('Cannot modify system entities');
       return;
     }
 
-    const name = prompt('Relation name:');
-    if (!name) return;
-
-    const targetEntity = prompt('Target entity:');
-    if (!targetEntity) return;
-
+    // Create a new relation with placeholder values and select it in the inspector
+    const baseName = 'new_relation';
+    let name = baseName;
+    let counter = 1;
+    const existingNames = new Set(
+      currentEntity.relations.map((r: RelationDefinition) => r.name)
+    );
+    while (existingNames.has(name)) {
+      name = `${baseName}_${counter++}`;
+    }
     const relation = {
-      displayName: name,
+      displayName: '',
       name,
       description: '',
-      targetEntity: targetEntity as any,
+      targetEntity: asEntityName(''),
       relationType: 'many-to-one' as const,
       foreignKeyProperties: [],
       reverseRelationName: '',
       reverseRelationDisplayName: '',
     };
-
     this.designService.addRelation(currentEntity.name, relation);
+    // Select the new relation in the inspector
+    const index = currentEntity.relations.length;
+    this.onSelectRelation(relation, index);
   }
 
   onDeleteRelation(index: number): void {
-    const currentEntity = this.entity();
+    const currentEntity = this.entity;
     if (!currentEntity) return;
     if (confirm('Delete this relation?')) {
       this.designService.deleteRelation(currentEntity.name, index);
     }
+  }
+
+  getPropertySelectedIndex(): number | null {
+    const sel = this.inspectorSelection();
+    if (sel && sel.type === 'property' && typeof sel.index === 'number') {
+      return sel.index;
+    }
+    return null;
+  }
+
+  getRelationSelectedIndex(): number | null {
+    const sel = this.inspectorSelection();
+    if (sel && sel.type === 'relation' && typeof sel.index === 'number') {
+      return sel.index;
+    }
+    return null;
+  }
+
+  getIndexSelectedIndex(): number | null {
+    const sel = this.inspectorSelection();
+    if (sel && sel.type === 'index' && typeof sel.index === 'number') {
+      return sel.index;
+    }
+    return null;
   }
 }

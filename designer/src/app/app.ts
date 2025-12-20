@@ -13,11 +13,32 @@ import {
   DocumentPickerResult,
 } from './dialogs/document-picker-dialog.component';
 
+import { CommonModule } from '@angular/common';
+import { MatToolbarModule } from '@angular/material/toolbar';
+import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
+import { MatTabsModule } from '@angular/material/tabs';
+import { EntityListComponent } from './components/entity-list.component';
+import { EntityEditorComponent } from './components/entity-editor.component';
+import { SchemaVisualComponent } from './components/schema-visual.component';
+import { JsonViewComponent } from './components/json-view.component';
+
 @Component({
   selector: 'app-root',
-  standalone: false,
+  standalone: true,
   templateUrl: './app.html',
   styleUrl: './app.scss',
+  imports: [
+    CommonModule,
+    MatToolbarModule,
+    MatButtonModule,
+    MatIconModule,
+    MatTabsModule,
+    EntityListComponent,
+    EntityEditorComponent,
+    SchemaVisualComponent,
+    JsonViewComponent,
+  ],
 })
 export class App implements OnInit {
   protected title = 'Platform Designer';

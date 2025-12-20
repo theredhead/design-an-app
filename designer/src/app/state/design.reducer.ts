@@ -85,6 +85,7 @@ export function designReducer(
         description: action.payload.config?.description || '',
         properties: [],
         relations: [],
+        indices: [],
         isRootEntity: false,
         isSystemEntity: false,
         audit: action.payload.config?.audit || false,

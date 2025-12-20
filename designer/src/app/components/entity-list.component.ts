@@ -13,7 +13,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatListModule } from '@angular/material/list';
 import { MatCardModule } from '@angular/material/card';
 import { DesignService } from '../services/design.service';
-import { EntityDefinition } from '@platform/common';
+import { EntityDefinition, asEntityName } from '@platform/common';
 
 @Component({
   selector: 'app-entity-list',
@@ -30,13 +30,20 @@ import { EntityDefinition } from '@platform/common';
     <mat-card>
       <mat-card-header>
         <mat-card-title>
-          <div class="header">
+          <div
+            class="header"
+            style="display: flex; justify-content: space-between; align-items: center; width: 100%;"
+          >
             <span>Entities</span>
-            <button mat-icon-button (click)="onAddEntity()">
-              <mat-icon>add</mat-icon>
-            </button>
           </div>
         </mat-card-title>
+        <button
+          mat-icon-button
+          (click)="onAddEntity()"
+          style="margin-left: auto;"
+        >
+          <mat-icon>add</mat-icon>
+        </button>
       </mat-card-header>
       <mat-card-content>
         @if (entities().length > 0) {
@@ -125,7 +132,8 @@ import { EntityDefinition } from '@platform/common';
       }
 
       .selected {
-        background-color: rgba(0, 0, 0, 0.04);
+        background: #1976d2 !important;
+        color: #fff !important;
       }
 
       .entity-name {
@@ -189,14 +197,22 @@ export class EntityListComponent {
   }
 
   onAddEntity(): void {
-    const name = prompt('Enter entity name:');
-    if (name) {
-      this.designService.addEntity(name, {
-        description: `${name} entity`,
-        audit: true,
-        softDelete: true,
-      });
+    // Create a new entity with a temporary unique name
+    const baseName = 'new_entity';
+    let name = baseName;
+    let counter = 1;
+    const existingNames = new Set(this.entities().map((e) => e.name));
+    let entityName = asEntityName(name);
+    while (existingNames.has(entityName)) {
+      name = `${baseName}_${counter++}`;
+      entityName = asEntityName(name);
     }
+    this.designService.addEntity(entityName, {
+      description: '',
+      audit: true,
+      softDelete: true,
+    });
+    this.onSelectEntity(entityName);
   }
 
   onDeleteEntity(entityName: string, event: Event): void {

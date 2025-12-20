@@ -12,11 +12,14 @@ import { EntityListComponent } from './components/entity-list.component';
 import { EntityEditorComponent } from './components/entity-editor.component';
 import { SchemaVisualComponent } from './components/schema-visual.component';
 import { JsonViewComponent } from './components/json-view.component';
+import { EntityPropertiesSectionComponent } from './components/entity-properties-section.component';
+import { EntityRelationsSectionComponent } from './components/entity-relations-section.component';
+import { EntityIndicesSectionComponent } from './components/entity-indices-section.component';
 import { DesignService } from './services/design.service';
 
 @NgModule({
-  declarations: [App],
   imports: [
+    App,
     BrowserModule,
     BrowserAnimationsModule,
     RouterModule.forRoot(appRoutes),
@@ -28,6 +31,9 @@ import { DesignService } from './services/design.service';
     EntityEditorComponent,
     SchemaVisualComponent,
     JsonViewComponent,
+    EntityPropertiesSectionComponent,
+    EntityRelationsSectionComponent,
+    EntityIndicesSectionComponent,
   ],
   providers: [provideBrowserGlobalErrorListeners(), DesignService],
   bootstrap: [App],

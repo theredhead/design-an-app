@@ -3,9 +3,6 @@ import {
   EntityDefinition,
   PropertyDefinition,
   RelationDefinition,
-  asEntityName,
-  asPropertyName,
-  asPropertyTypeName,
 } from '@platform/common';
 
 /**

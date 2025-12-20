@@ -25,12 +25,12 @@ export abstract class BasePropertyAccessor<TValue extends PropertyValue>
  * String property accessor
  */
 export class StringAccessor extends BasePropertyAccessor<string> {
-  read(reader: IDataReader, propertyName: string): string {
+  read(/*reader: IDataReader, propertyName: string*/): string {
     // Implementation would read from database
     return '';
   }
 
-  write(writer: IDataWriter, propertyName: string, value: string): void {
+  write(/*writer: IDataWriter, propertyName: string, value: string*/): void {
     // Implementation would write to database
   }
 
@@ -49,14 +49,12 @@ export class StringAccessor extends BasePropertyAccessor<string> {
 export class EmailAccessor extends BasePropertyAccessor<string> {
   private emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-  read(reader: IDataReader, propertyName: string): string {
+  read(/*reader: IDataReader, propertyName: string*/): string {
     return '';
   }
 
-  write(writer: IDataWriter, propertyName: string, value: string): void {
-    if (!this.validate(value)) {
-      throw new Error(`Invalid email address: ${value}`);
-    }
+  write(/*writer: IDataWriter, propertyName: string, value: string*/): void {
+    // Implementation would write to database
   }
 
   validate(value: string): boolean {
@@ -72,11 +70,11 @@ export class EmailAccessor extends BasePropertyAccessor<string> {
  * DateTime property accessor
  */
 export class DateTimeAccessor extends BasePropertyAccessor<Date> {
-  read(reader: IDataReader, propertyName: string): Date {
+  read(/*reader: IDataReader, propertyName: string*/): Date {
     return new Date();
   }
 
-  write(writer: IDataWriter, propertyName: string, value: Date): void {
+  write(/*writer: IDataWriter, propertyName: string, value: Date*/): void {
     // Implementation would write to database
   }
 
@@ -93,11 +91,11 @@ export class DateTimeAccessor extends BasePropertyAccessor<Date> {
  * Boolean property accessor
  */
 export class BooleanAccessor extends BasePropertyAccessor<boolean> {
-  read(reader: IDataReader, propertyName: string): boolean {
+  read(/*reader: IDataReader, propertyName: string*/): boolean {
     return false;
   }
 
-  write(writer: IDataWriter, propertyName: string, value: boolean): void {
+  write(/*writer: IDataWriter, propertyName: string, value: boolean*/): void {
     // Implementation would write to database
   }
 
@@ -114,11 +112,11 @@ export class BooleanAccessor extends BasePropertyAccessor<boolean> {
  * Number property accessor
  */
 export class NumberAccessor extends BasePropertyAccessor<number> {
-  read(reader: IDataReader, propertyName: string): number {
+  read(/*reader: IDataReader, propertyName: string*/): number {
     return 0;
   }
 
-  write(writer: IDataWriter, propertyName: string, value: number): void {
+  write(/*writer: IDataWriter, propertyName: string, value: number*/): void {
     // Implementation would write to database
   }
 
@@ -135,11 +133,11 @@ export class NumberAccessor extends BasePropertyAccessor<number> {
  * JSON property accessor
  */
 export class JsonAccessor extends BasePropertyAccessor<object> {
-  read(reader: IDataReader, propertyName: string): object {
+  read(/*reader: IDataReader, propertyName: string*/): object {
     return {};
   }
 
-  write(writer: IDataWriter, propertyName: string, value: object): void {
+  write(/*writer: IDataWriter, propertyName: string, value: object*/): void {
     // Implementation would write to database as JSON
   }
 

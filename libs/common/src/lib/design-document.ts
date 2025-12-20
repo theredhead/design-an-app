@@ -1,3 +1,11 @@
+/**
+ * Defines an index on an entity.
+ */
+export interface EntityIndexDefinition {
+  name: string;
+  properties: string[];
+  sortOrder: 'asc' | 'desc';
+}
 /*
 
 I am designing a platform designer where i want to allow the user to design entities with properties and relations and the output is a document describing a database in detail but without any dependency on any particular database engine. The design document can then be transformed into a working database schema in a specific database engine (e.g. postgresql, mysql, sqlite, etc) using a transformation tool.
@@ -36,8 +44,8 @@ All "apps" will talk to that main backend through their own specific backend ser
 */
 
 // Placeholder interfaces for IDataReader and IDataWriter, which would be defined elsewhere and wrap the actual database engine's reader and writer.
-export interface IDataReader {}
-export interface IDataWriter {}
+export type IDataReader = object;
+export type IDataWriter = object;
 
 // Naming convention types
 export type NamingConvention = 'PascalCase' | 'camelCase' | 'snake_case';
@@ -108,10 +116,10 @@ export interface IPropertyAccessor<TValue extends PropertyValue> {
 }
 
 export class DesignDocument {
-  public name: string = 'Design';
-  public description: string = 'Database Design Document';
-  public version: string = '1.0.0';
-  public rowIdentityName: string = '_rowId'; // default primary key property name for all entities;
+  public name = 'Design';
+  public description = 'Database Design Document';
+  public version = '1.0.0';
+  public rowIdentityName = '_rowId'; // default primary key property name for all entities;
   public rowIdentityType: 'uuid' | 'uint64' = 'uuid'; // default primary key type for all entities
 
   // Naming conventions for different levels
@@ -123,8 +131,8 @@ export class DesignDocument {
     new Map();
   public entities: Map<EntityName, EntityDefinition> = new Map();
 
-  public connectionString: string = ''; // connection string for the target database (used by transformation tool);
-  public historyConnectionString: string = ''; // connection string for the target database (used by transformation tool);
+  public connectionString = ''; // connection string for the target database (used by transformation tool);
+  public historyConnectionString = ''; // connection string for the target database (used by transformation tool);
 }
 
 /**
@@ -136,14 +144,14 @@ export class PropertyTypeDefinition<
   TValue extends PropertyValue = PropertyValue
 > {
   public name: PropertyTypeName = '' as PropertyTypeName;
-  public description: string = '';
-  public accessorClass: string = ''; // fully qualified class name implementing IPropertyAccessor<TValue>;
+  public description = '';
+  public accessorClass = ''; // fully qualified class name implementing IPropertyAccessor<TValue>;
   public accessorClassArguments: { [key: string]: string | number } = {}; // arguments to pass to accessor class constructor
   public accessor?: IPropertyAccessor<TValue>; // optional runtime accessor instance;
 }
 
 export abstract class PropertyValidator {
-  public name: string = '';
+  public name = '';
   public parameters: { [key: string]: string | number } = {};
 }
 
@@ -151,14 +159,14 @@ export abstract class PropertyValidator {
  * Defines a property of an entity.
  */
 export class PropertyDefinition {
-  public displayName: string = ''; // Human-readable name (e.g., "First Name")
+  public displayName = ''; // Human-readable name (e.g., "First Name")
   public name: PropertyName = '' as PropertyName; // Normalized name for database (e.g., "firstName")
-  public labelText: string = ''; // UI label (defaults to displayName if not set)
-  public helpText: string = '';
-  public description: string = '';
+  public labelText = ''; // UI label (defaults to displayName if not set)
+  public helpText = '';
+  public description = '';
   public type: PropertyTypeName = '' as PropertyTypeName; // references DesignDocument.propertyTypes key;
-  public isNullable: boolean = false;
-  public isUnique: boolean = false; // determine if this property has a unique constraint;
+  public isNullable = false;
+  public isUnique = false; // determine if this property has a unique constraint;
   public validators: PropertyValidator[] = []; // optional list of validators for this property;
 }
 
@@ -166,9 +174,9 @@ export class PropertyDefinition {
  * Defines a relation between two entities.
  */
 export class RelationDefinition {
-  public displayName: string = ''; // Human-readable name (e.g., "Assigned Tasks")
-  public name: string = ''; // Normalized name for code (e.g., "assignedTasks")
-  public description: string = '';
+  public displayName = ''; // Human-readable name (e.g., "Assigned Tasks")
+  public name = ''; // Normalized name for code (e.g., "assignedTasks")
+  public description = '';
   public targetEntity: EntityName = '' as EntityName; // references DesignDocument.entities key;
   public relationType:
     | 'one-to-one'
@@ -184,18 +192,19 @@ export class RelationDefinition {
  * Defines an entity in the design document.
  */
 export class EntityDefinition {
-  public displayName: string = ''; // Human-readable name (e.g., "User Account")
+  public displayName = ''; // Human-readable name (e.g., "User Account")
   public name: EntityName = '' as EntityName; // Normalized name for database (e.g., "UserAccount")
-  public description: string = '';
+  public description = '';
   public properties: PropertyDefinition[] = [];
   public relations: RelationDefinition[] = [];
-  public isRootEntity: boolean = false; // whether this entity is a root entity in the design;
-  public isSystemEntity: boolean = false; // whether this entity is a system entity used for internal purposes;
-  public audit: boolean = false; // whether to include audit properties like createdAt, updatedAt, etc.
-  public history: boolean = false; // whether to include history tracking for changes to this entity;
-  public softDelete: boolean = false; // whether to include a soft delete property like isDeleted;
-  public accessControl: boolean = false; // whether to include access control properties like ownerId, permissions, etc.
+  public isRootEntity = false; // whether this entity is a root entity in the design;
+  public isSystemEntity = false; // whether this entity is a system entity used for internal purposes;
+  public audit = false; // whether to include audit properties like createdAt, updatedAt, etc.
+  public history = false; // whether to include history tracking for changes to this entity;
+  public softDelete = false; // whether to include a soft delete property like isDeleted;
+  public accessControl = false; // whether to include access control properties like ownerId, permissions, etc.
   public toStringFormat?: string = ''; // optional format string for representing the entity as a string;
+  public indices: EntityIndexDefinition[] = [];
 }
 
 /**
@@ -203,10 +212,10 @@ export class EntityDefinition {
  * Stored in database as Channel entity with soft delete support.
  */
 export class Channel {
-  public _rowId: string = '';
-  public name: string = '';
-  public description: string = '';
-  public channelType: string = '';
+  public _rowId = '';
+  public name = '';
+  public description = '';
+  public channelType = '';
   public parentChannelId?: string;
 }
 
@@ -218,14 +227,14 @@ export class Channel {
  * Stored in database as RecordACL entity.
  */
 export class RecordACL {
-  public _rowId: string = '';
-  public entityName: string = ''; // which entity type this ACL applies to
-  public recordId: string = ''; // which specific record
+  public _rowId = '';
+  public entityName = ''; // which entity type this ACL applies to
+  public recordId = ''; // which specific record
   public channelId?: string; // optional: scope to a channel
-  public groupId: string = ''; // group ID (includes personal member groups)
+  public groupId = ''; // group ID (includes personal member groups)
   public permission: 'read' | 'write' | 'delete' | 'admin' = 'read';
   public grantedAt: Date = new Date();
-  public grantedBy: string = '';
+  public grantedBy = '';
 }
 
 /**
@@ -250,8 +259,8 @@ export class DesignDocumentBuilder {
    * @param description - A description of the design document
    */
   public constructor(
-    name: string = 'Design',
-    description: string = 'Database Design Document'
+    name = 'Design',
+    description = 'Database Design Document'
   ) {
     this.doc = new DesignDocument();
     this.doc.name = name;

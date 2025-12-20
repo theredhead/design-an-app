@@ -1,0 +1,74 @@
+<div class="inspector-panel" [class.active]="selection?.type !== 'document'">
+  <button mat-icon-button class="close-btn" (click)="onClose()" title="Close Inspector">
+    <mat-icon>close</mat-icon>
+  </button>
+
+  <ng-container *ngIf="hasData(selection) && selection.type === 'entity'">
+    <h2>Entity: {{ selection.data.name }}</h2>
+    <mat-form-field appearance="outline" class="w-100">
+      <mat-label>Name</mat-label>
+      <input matInput [(ngModel)]="selection.data.name" (blur)="onSave()" />
+    </mat-form-field>
+    <mat-form-field appearance="outline" class="w-100">
+      <mat-label>Description</mat-label>
+      <textarea matInput [(ngModel)]="selection.data.description" (blur)="onSave()"></textarea>
+    </mat-form-field>
+    <button mat-stroked-button color="warn" (click)="onDeselect()">Deselect</button>
+  </ng-container>
+
+  <ng-container *ngIf="hasData(selection) && selection.type === 'property'">
+    <h2>Property: {{ selection.data.name }}</h2>
+    <mat-form-field appearance="outline" class="w-100">
+      <mat-label>Name</mat-label>
+      <input matInput [(ngModel)]="selection.data.name" (blur)="onSave()" />
+    </mat-form-field>
+    <mat-form-field appearance="outline" class="w-100">
+      <mat-label>Type</mat-label>
+      <input matInput [(ngModel)]="selection.data.type" (blur)="onSave()" />
+    </mat-form-field>
+    <mat-form-field appearance="outline" class="w-100">
+      <mat-label>Description</mat-label>
+      <textarea matInput [(ngModel)]="selection.data.description" (blur)="onSave()"></textarea>
+    </mat-form-field>
+    <button mat-stroked-button color="warn" (click)="onDeselect()">Deselect</button>
+  </ng-container>
+
+  <ng-container *ngIf="hasData(selection) && selection.type === 'relation'">
+    <h2>Relation: {{ selection.data.name }}</h2>
+    <mat-form-field appearance="outline" class="w-100">
+      <mat-label>Name</mat-label>
+      <input matInput [(ngModel)]="selection.data.name" (blur)="onSave()" />
+    </mat-form-field>
+    <mat-form-field appearance="outline" class="w-100">
+      <mat-label>Target Entity</mat-label>
+      <input matInput [(ngModel)]="selection.data.targetEntity" (blur)="onSave()" />
+    </mat-form-field>
+    <mat-form-field appearance="outline" class="w-100">
+      <mat-label>Description</mat-label>
+      <textarea matInput [(ngModel)]="selection.data.description" (blur)="onSave()"></textarea>
+    </mat-form-field>
+    <button mat-stroked-button color="warn" (click)="onDeselect()">Deselect</button>
+  </ng-container>
+
+  <ng-container *ngIf="hasData(selection) && selection.type === 'index'">
+    <h2>Index: {{ selection.data.name }}</h2>
+    <mat-form-field appearance="outline" class="w-100">
+      <mat-label>Name</mat-label>
+      <input matInput [(ngModel)]="selection.data.name" (blur)="onSave()" />
+    </mat-form-field>
+    <mat-form-field appearance="outline" class="w-100">
+      <mat-label>Properties (comma separated)</mat-label>
+      <input matInput [value]="indexPropertiesString()" (input)="onIndexPropertiesChange($event.target.value)" (blur)="onSave()" />
+    </mat-form-field>
+    <mat-form-field appearance="outline" class="w-100">
+      <mat-label>Description</mat-label>
+      <textarea matInput [(ngModel)]="selection.data.description" (blur)="onSave()"></textarea>
+    </mat-form-field>
+    <button mat-stroked-button color="warn" (click)="onDeselect()">Deselect</button>
+  </ng-container>
+
+  <ng-container *ngIf="selection?.type === 'document'">
+    <h2>Document Inspector</h2>
+    <p>Select an entity, property, relation, or index to edit its details.</p>
+  </ng-container>
+</div>

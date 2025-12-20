@@ -1,0 +1,49 @@
+<div class="editor-container">
+  <div class="editor-main" (click)="onDeselect($event)">
+    @if (entity) {
+    <mat-card (click)="$event.stopPropagation()">
+      @if (entity.isSystemEntity) {
+      <div class="system-warning">
+        <mat-icon>lock</mat-icon>
+        <span>This is a system entity and cannot be modified.</span>
+      </div>
+      }
+      <mat-card-content>
+        <app-entity-properties-section
+          [entity]="entity"
+          [selectedIndex]="getPropertySelectedIndex()"
+          (selectProperty)="onSelectProperty($event.property, $event.index)"
+          (addProperty)="onAddProperty()"
+        ></app-entity-properties-section>
+        <app-entity-relations-section
+          [entity]="entity"
+          [selectedIndex]="getRelationSelectedIndex()"
+          (selectRelation)="onSelectRelation($event.relation, $event.index)"
+          (addRelation)="onAddRelation()"
+        ></app-entity-relations-section>
+        <app-entity-indices-section
+          [entity]="entity"
+          [selectedIndex]="getIndexSelectedIndex()"
+          (selectIndex)="onSelectIndex($event.index, $event.indexDef)"
+          (addIndex)="onAddIndex()"
+        ></app-entity-indices-section>
+      </mat-card-content>
+    </mat-card>
+    } @else {
+    <mat-card class="no-selection" (click)="$event.stopPropagation()">
+      <mat-card-content>
+        <mat-icon>description</mat-icon>
+        <p>Select an entity to edit or create a new one</p>
+      </mat-card-content>
+    </mat-card>
+    }
+  </div>
+  <div class="editor-inspector">
+    <app-inspector-panel
+      [selection]="inspectorSelection()"
+      (save)="onInspectorSave($event)"
+      (close)="onInspectorClose()"
+      (deselect)="onDeselectPanel()"
+    ></app-inspector-panel>
+  </div>
+</div>
