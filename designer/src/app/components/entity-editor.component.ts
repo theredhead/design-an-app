@@ -1,4 +1,6 @@
 import { Component, signal } from '@angular/core';
+import { inject } from '@angular/core';
+import { Router } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatCardModule } from '@angular/material/card';
@@ -498,6 +500,17 @@ export class EntityEditorComponent {
       entityName: currentEntity.name,
       index,
     });
+    this.designService.selectProperty(property.name);
+    this.designService.selectRelation(null);
+    // Always update the URL
+    const normalizedEntityName = this.normalizeName(currentEntity.name);
+    const normalizedPropertyName = this.normalizeName(property.name);
+    this.router.navigate([
+      '/design/editor/entity',
+      normalizedEntityName,
+      'property',
+      normalizedPropertyName,
+    ]);
   }
 
   onSelectRelation(relation: any, index: number): void {
@@ -509,6 +522,26 @@ export class EntityEditorComponent {
       entityName: currentEntity.name,
       index,
     });
+    this.designService.selectRelation(relation.name);
+    this.designService.selectProperty(null);
+    // Always update the URL
+    const normalizedEntityName = this.normalizeName(currentEntity.name);
+    const normalizedRelationName = this.normalizeName(relation.name);
+    this.router.navigate([
+      '/design/editor/entity',
+      normalizedEntityName,
+      'relation',
+      normalizedRelationName,
+    ]);
+  }
+
+  private router = inject(Router);
+
+  private normalizeName(name: string): string {
+    return name
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '');
   }
 
   isPropertySelected(index: number): boolean {

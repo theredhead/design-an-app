@@ -49,37 +49,22 @@ export class App implements OnInit {
 
         if (propertyName) {
           const normalizedPropertyName = this.normalizeEntityName(propertyName);
-          this.router.navigate(
-            [
-              '/design/editor/entity',
-              normalizedEntityName,
-              'property',
-              normalizedPropertyName,
-            ],
-            {
-              replaceUrl: true,
-            }
-          );
+          this.router.navigate([
+            '/design/editor/entity',
+            normalizedEntityName,
+            'property',
+            normalizedPropertyName,
+          ]);
         } else if (relationName) {
           const normalizedRelationName = this.normalizeEntityName(relationName);
-          this.router.navigate(
-            [
-              '/design/editor/entity',
-              normalizedEntityName,
-              'relation',
-              normalizedRelationName,
-            ],
-            {
-              replaceUrl: true,
-            }
-          );
+          this.router.navigate([
+            '/design/editor/entity',
+            normalizedEntityName,
+            'relation',
+            normalizedRelationName,
+          ]);
         } else {
-          this.router.navigate(
-            ['/design/editor/entity', normalizedEntityName],
-            {
-              replaceUrl: true,
-            }
-          );
+          this.router.navigate(['/design/editor/entity', normalizedEntityName]);
         }
       }
     });
