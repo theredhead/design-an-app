@@ -5,6 +5,10 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
+import { MatSelectModule } from '@angular/material/select';
+import { MatChipsModule } from '@angular/material/chips';
+import { MatCheckboxModule } from '@angular/material/checkbox';
+import { MatChipInput, MatChipRemove } from '@angular/material/chips';
 import { InspectorSelection } from './inspector-selection.model';
 @Component({
   selector: 'app-inspector-panel',
@@ -16,6 +20,11 @@ import { InspectorSelection } from './inspector-selection.model';
     MatInputModule,
     MatButtonModule,
     MatIconModule,
+    MatSelectModule,
+    MatChipsModule,
+    MatChipInput,
+    MatChipRemove,
+    MatCheckboxModule,
   ],
   templateUrl: 'inspector-panel.component.html',
   styleUrls: ['inspector-panel.component.scss'],
@@ -57,6 +66,21 @@ export class InspectorPanelComponent {
         .split(',')
         .map((s) => s.trim())
         .filter(Boolean);
+    }
+  }
+
+  addEnumValue(event: any) {
+    const input = event.input;
+    const value = event.value?.trim();
+    if (value && this.selection && this.selection.data) {
+      if (!Array.isArray(this.selection.data.enumValues)) {
+        this.selection.data.enumValues = [];
+      }
+      this.selection.data.enumValues.push(value);
+      this.onSave();
+    }
+    if (input) {
+      input.value = '';
     }
   }
 }

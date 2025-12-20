@@ -205,6 +205,11 @@ export class EntityDefinition {
   public accessControl = false; // whether to include access control properties like ownerId, permissions, etc.
   public toStringFormat?: string = ''; // optional format string for representing the entity as a string;
   public indices: EntityIndexDefinition[] = [];
+  /**
+   * Optional base entity for inheritance. If set, this entity extends the base entity.
+   * Should be the name of another entity in the design, or undefined/null for no base.
+   */
+  public baseEntity?: EntityName;
 }
 
 /**
@@ -365,6 +370,7 @@ export class DesignDocumentBuilder {
       softDelete?: boolean;
       accessControl?: boolean;
       toStringFormat?: string;
+      baseEntity?: EntityName;
     }
   ): this {
     const normalizedName =
@@ -382,6 +388,7 @@ export class DesignDocumentBuilder {
     entity.softDelete = config?.softDelete || false;
     entity.accessControl = config?.accessControl || false;
     entity.toStringFormat = config?.toStringFormat || '';
+    entity.baseEntity = config?.baseEntity;
     this.doc.entities.set(entityName, entity);
     return this;
   }

@@ -140,6 +140,9 @@ export class EntityEditorComponent {
       type: 'entity',
       data: currentEntity,
     });
+    this.designService.selectEntity(currentEntity.name);
+    this.designService.selectProperty(null);
+    this.designService.selectRelation(null);
   }
 
   isEntitySelected(): boolean {
