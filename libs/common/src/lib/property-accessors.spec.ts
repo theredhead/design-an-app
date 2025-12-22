@@ -11,7 +11,7 @@ describe('Property Accessors', () => {
     it('should validate string values', () => {
       const accessor = new StringAccessor();
       expect(accessor.validate('test')).toBe(true);
-      expect(accessor.validate(123 as any)).toBe(false);
+      expect(accessor.validate(123 as unknown as string)).toBe(false);
     });
 
     it('should return null as default value', () => {
@@ -30,7 +30,7 @@ describe('Property Accessors', () => {
 
     it('should throw error when writing invalid email', () => {
       const accessor = new EmailAccessor();
-      expect(() => accessor.write({} as any, 'email', 'invalid')).toThrow();
+      expect(() => accessor.write({}, 'email', 'invalid')).toThrow();
     });
   });
 
@@ -39,7 +39,7 @@ describe('Property Accessors', () => {
       const accessor = new DateTimeAccessor();
       expect(accessor.validate(new Date())).toBe(true);
       expect(accessor.validate(new Date('invalid'))).toBe(false);
-      expect(accessor.validate('2023-01-01' as any)).toBe(false);
+      expect(accessor.validate('2023-01-01' as unknown as Date)).toBe(false);
     });
   });
 
@@ -48,7 +48,7 @@ describe('Property Accessors', () => {
       const accessor = new BooleanAccessor();
       expect(accessor.validate(true)).toBe(true);
       expect(accessor.validate(false)).toBe(true);
-      expect(accessor.validate('true' as any)).toBe(false);
+      expect(accessor.validate('true' as unknown as boolean)).toBe(false);
     });
 
     it('should return false as default value', () => {
@@ -63,7 +63,7 @@ describe('Property Accessors', () => {
       expect(accessor.validate(123)).toBe(true);
       expect(accessor.validate(0)).toBe(true);
       expect(accessor.validate(NaN)).toBe(false);
-      expect(accessor.validate('123' as any)).toBe(false);
+      expect(accessor.validate('123' as unknown as number)).toBe(false);
     });
   });
 });

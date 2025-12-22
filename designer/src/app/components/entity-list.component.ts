@@ -4,27 +4,26 @@ import {
   EventEmitter,
   computed,
   inject,
-  Signal,
 } from '@angular/core';
+import type { Signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { MatToolbarModule } from '@angular/material/toolbar';
+import { MatCardModule } from '@angular/material/card';
+import { MatListModule } from '@angular/material/list';
+import { DesignService } from '../services/design.service';
+import { asEntityName } from '@platform/common';
+import type { EntityDefinition } from '@platform/common';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { MatListModule } from '@angular/material/list';
-import { MatCardModule } from '@angular/material/card';
-import { DesignService } from '../services/design.service';
-import { EntityDefinition, asEntityName } from '@platform/common';
 
 @Component({
   selector: 'app-entity-list',
   standalone: true,
   imports: [
     CommonModule,
-    MatToolbarModule,
+    MatCardModule,
+    MatListModule,
     MatButtonModule,
     MatIconModule,
-    MatListModule,
-    MatCardModule,
   ],
   template: `
     <mat-card>
@@ -45,6 +44,7 @@ import { EntityDefinition, asEntityName } from '@platform/common';
           <mat-icon>add</mat-icon>
         </button>
       </mat-card-header>
+
       <mat-card-content>
         @if (entities().length > 0) {
         <mat-nav-list>
@@ -53,7 +53,9 @@ import { EntityDefinition, asEntityName } from '@platform/common';
             [class.selected]="selectedEntity()?.name === entity.name"
             (click)="onSelectEntity(entity.name)"
           >
-            <div matListItemTitle>{{ entity.displayName || entity.name }}</div>
+            <div matListItemTitle>
+              {{ entity.displayName || entity.name }}
+            </div>
             <div matListItemLine>
               <span class="entity-badges">
                 @if (entity.isSystemEntity) {
@@ -132,14 +134,16 @@ import { EntityDefinition, asEntityName } from '@platform/common';
       }
 
       .selected {
-        background: #1976d2 !important;
-        color: #fff !important;
+        background: var(--mdc-theme-primary, #1976d2);
+        color: var(--mdc-theme-on-primary, #fff);
+        border-radius: 6px;
+        font-weight: 500;
+        box-shadow: 0 1px 4px rgba(25, 118, 210, 0.08);
+        transition: background 0.2s, color 0.2s;
       }
 
       .entity-name {
-        font-size: 0.85rem;
-        color: rgba(0, 0, 0, 0.6);
-        font-family: monospace;
+        /* layout only */
       }
 
       .entity-badges {
@@ -150,30 +154,20 @@ import { EntityDefinition, asEntityName } from '@platform/common';
       }
 
       .badge {
-        font-size: 10px;
         padding: 2px 6px;
-        border-radius: 3px;
-        background-color: #e0e0e0;
-        color: #666;
         white-space: nowrap;
       }
 
       .badge.system {
-        background-color: #bbdefb;
-        color: #1976d2;
       }
 
       .empty-state {
-        text-align: center;
         padding: 40px 20px;
-        color: #999;
       }
 
-      .empty-state mat-icon {
-        font-size: 64px;
+      .empty-state material-icon {
         width: 64px;
         height: 64px;
-        color: #ddd;
       }
     `,
   ],
@@ -192,7 +186,6 @@ export class EntityListComponent {
     this.designService.selectedEntity;
 
   onSelectEntity(entityName: string): void {
-    this.designService.selectEntity(entityName);
     this.entitySelected.emit(entityName);
   }
 
@@ -201,18 +194,15 @@ export class EntityListComponent {
     const baseName = 'new_entity';
     let name = baseName;
     let counter = 1;
+    // All names in the set must be EntityName (branded)
     const existingNames = new Set(this.entities().map((e) => e.name));
-    let entityName = asEntityName(name);
-    while (existingNames.has(entityName)) {
+    let candidate = asEntityName(name);
+    while (existingNames.has(candidate)) {
       name = `${baseName}_${counter++}`;
-      entityName = asEntityName(name);
+      candidate = asEntityName(name);
     }
-    this.designService.addEntity(entityName, {
-      description: '',
-      audit: true,
-      softDelete: true,
-    });
-    this.onSelectEntity(entityName);
+    this.designService.addEntity(candidate);
+    this.onSelectEntity(candidate);
   }
 
   onDeleteEntity(entityName: string, event: Event): void {

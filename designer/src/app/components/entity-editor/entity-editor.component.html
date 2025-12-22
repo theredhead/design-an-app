@@ -1,0 +1,92 @@
+
+
+<nav class="breadcrumb">
+  <a [routerLink]="['/']">Documents</a>
+  <span>/</span>
+  @let sel = selection();
+  @if (sel &&
+      (sel.type === 'entity' || sel.type === 'property' || sel.type === 'relation' || sel.type === 'index') &&
+      'document' in sel && sel.document) {
+    <a [routerLink]="['/edit', sel.document.name]">{{ sel.document.name }}</a>
+    <span>/</span>
+    @if (entity()) {
+      @let entityValue = entity();
+      <span>{{ entityValue!.displayName || entityValue!.name }}</span>
+    }
+  } @else {
+    <span>Unknown Document</span>
+  }
+</nav>
+<div class="editor-container">
+  <div class="editor-main">
+    @let entityValue = entity();
+    @if (entityValue !== null) {
+      <mat-card>
+        @if (entityValue && entityValue.isSystemEntity) {
+          <div class="system-warning">
+            <mat-icon>lock</mat-icon>
+            <span>This is a system entity and cannot be modified.</span>
+          </div>
+        }
+        <mat-card-content>
+          <h3>Properties</h3>
+          <table mat-table [dataSource]="entityValue!.properties" class="entity-table">
+            <ng-container matColumnDef="name">
+              <th mat-header-cell *matHeaderCellDef>Name</th>
+              <td mat-cell *matCellDef="let prop" [class.selected]="isPropertySelected(prop)">
+                <a tabindex="0" role="button" (click)="navigateToProperty(prop); $event.stopPropagation();" (keydown.enter)="navigateToProperty(prop); $event.stopPropagation();">
+                  {{ prop.displayName || prop.name }}
+                </a>
+              </td>
+            </ng-container>
+            <ng-container matColumnDef="type">
+              <th mat-header-cell *matHeaderCellDef>Type</th>
+              <td mat-cell *matCellDef="let prop">{{ prop.type }}</td>
+            </ng-container>
+            <tr mat-header-row *matHeaderRowDef="['name', 'type']"></tr>
+            <tr mat-row *matRowDef="let row; columns: ['name', 'type'];"></tr>
+          </table>
+
+          <h3>Relations</h3>
+          <table mat-table [dataSource]="entityValue!.relations" class="entity-table">
+            <ng-container matColumnDef="name">
+              <th mat-header-cell *matHeaderCellDef>Name</th>
+              <td mat-cell *matCellDef="let rel" [class.selected]="isRelationSelected(rel)">
+                <a tabindex="0" role="button" (click)="navigateToRelation(rel); $event.stopPropagation();" (keydown.enter)="navigateToRelation(rel); $event.stopPropagation();">
+                  {{ rel.displayName || rel.name }}
+                </a>
+              </td>
+            </ng-container>
+            <ng-container matColumnDef="type">
+              <th mat-header-cell *matHeaderCellDef>Type</th>
+              <td mat-cell *matCellDef="let rel">{{ rel.relationType }}</td>
+            </ng-container>
+            <tr mat-header-row *matHeaderRowDef="['name', 'type']"></tr>
+            <tr mat-row *matRowDef="let row; columns: ['name', 'type'];"></tr>
+          </table>
+
+          <h3>Indices</h3>
+          <table mat-table [dataSource]="entityValue!.indices" class="entity-table">
+            <ng-container matColumnDef="name">
+              <th mat-header-cell *matHeaderCellDef>Name</th>
+              <td mat-cell *matCellDef="let idx" [class.selected]="isIndexSelected(idx)">
+                <a tabindex="0" role="button" (click)="navigateToIndex(idx); $event.stopPropagation();" (keydown.enter)="navigateToIndex(idx); $event.stopPropagation();">
+                  {{ idx.name }}
+                </a>
+              </td>
+            </ng-container>
+            <tr mat-header-row *matHeaderRowDef="['name']"></tr>
+            <tr mat-row *matRowDef="let row; columns: ['name'];"></tr>
+          </table>
+        </mat-card-content>
+      </mat-card>
+    } @else {
+      <mat-card class="no-selection">
+        <mat-card-content>
+          <mat-icon>description</mat-icon>
+          <p>Select an entity to edit or create a new one</p>
+        </mat-card-content>
+      </mat-card>
+    }
+  </div>
+</div>

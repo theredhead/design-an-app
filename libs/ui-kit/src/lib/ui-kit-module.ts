@@ -22,7 +22,7 @@ import {
   MatChipsModule,
   MatAutocompleteModule,
   MatTabsModule,
-  MatExpansionModule,
+  MatOptionModule,
 } from './material';
 
 const materialModules = [
@@ -47,11 +47,12 @@ const materialModules = [
   MatChipsModule,
   MatAutocompleteModule,
   MatTabsModule,
-  MatExpansionModule,
+  MatOptionModule,
 ];
 
 @NgModule({
   imports: [CommonModule, ...materialModules],
   exports: [...materialModules],
 })
-export class UiKitModule {}
+export class MaterialUiModule {}
+export { MaterialUiModule as UiKitModule };

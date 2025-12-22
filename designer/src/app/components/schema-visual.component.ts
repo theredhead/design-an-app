@@ -4,12 +4,12 @@ import {
   effect,
   ElementRef,
   viewChild,
+  signal,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
+import { MatSnackBar } from '@angular/material/snack-bar';
 import mermaid from 'mermaid';
 import { DesignService } from '../services/design.service';
 import { EntityDefinition, RelationDefinition } from '@platform/common';
@@ -17,13 +17,7 @@ import { EntityDefinition, RelationDefinition } from '@platform/common';
 @Component({
   selector: 'app-schema-visual',
   standalone: true,
-  imports: [
-    CommonModule,
-    MatCardModule,
-    MatButtonModule,
-    MatIconModule,
-    MatSnackBarModule,
-  ],
+  imports: [CommonModule, MatButtonModule, MatIconModule],
   template: `
     <div class="schema-visual">
       <div class="toolbar">
@@ -37,20 +31,42 @@ import { EntityDefinition, RelationDefinition } from '@platform/common';
             <mat-icon>refresh</mat-icon>
             Refresh
           </button>
+          <button mat-stroked-button (click)="zoomOut()" title="Zoom out">
+            <mat-icon>zoom_out</mat-icon>
+          </button>
+          <button mat-stroked-button (click)="zoomIn()" title="Zoom in">
+            <mat-icon>zoom_in</mat-icon>
+          </button>
+          <button mat-stroked-button (click)="resetZoom()" title="Reset zoom">
+            <mat-icon>center_focus_strong</mat-icon>
+          </button>
         </div>
       </div>
 
-      <div class="mermaid-container">
-        <div #mermaidDiv class="mermaid-content"></div>
+      <div class="mermaid-container" [class.dark]="isDarkMode">
+        <div
+          #mermaidDiv
+          class="mermaid-content"
+          [style.transform]="'scale(' + scale() + ') '"
+          [style.transformOrigin]="'top left'"
+          [style.width]="100 / scale() + '%'"
+        ></div>
       </div>
     </div>
   `,
   styles: `
+    :host {
+      display: flex;
+      flex: 1;
+      min-width: 0;
+    }
+
     .schema-visual {
       display: flex;
       flex-direction: column;
       height: 100%;
-      background: #f5f5f5;
+      width: 100%;
+      min-width: 0;
     }
 
     .toolbar {
@@ -58,14 +74,11 @@ import { EntityDefinition, RelationDefinition } from '@platform/common';
       justify-content: space-between;
       align-items: center;
       padding: 1rem;
-      background: white;
       border-bottom: 1px solid #ddd;
     }
 
     .toolbar h2 {
       margin: 0;
-      font-size: 1.25rem;
-      font-weight: 500;
     }
 
     .actions {
@@ -76,18 +89,34 @@ import { EntityDefinition, RelationDefinition } from '@platform/common';
     .mermaid-container {
       flex: 1;
       overflow: auto;
-      padding: 2rem;
+      padding: 1.5rem 2rem;
       display: flex;
-      justify-content: center;
+      justify-content: flex-start;
       align-items: flex-start;
+      width: 100%;
+      box-sizing: border-box;
+      background: #f7f8fb;
+      transition: background 0.2s ease;
+    }
+
+    .mermaid-container.dark {
+      background: #0f0f10;
     }
 
     .mermaid-content {
-      background: white;
       padding: 2rem;
-      border-radius: 8px;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-      min-width: 600px;
+      width: 100%;
+      min-width: 0;
+      box-sizing: border-box;
+      display: flex;
+    }
+
+    .mermaid-content svg {
+      width: 100% !important;
+      height: auto;
+      max-width: none;
+      flex: 1 1 auto;
+      display: block;
     }
   `,
 })
@@ -96,27 +125,32 @@ export class SchemaVisualComponent {
   private snackBar = inject(MatSnackBar);
   mermaidDiv = viewChild<ElementRef<HTMLDivElement>>('mermaidDiv');
 
+  private prefersDark =
+    typeof window !== 'undefined'
+      ? window.matchMedia('(prefers-color-scheme: dark)')
+      : null;
+
+  scale = signal(1);
+
   private diagramId = 0;
 
   constructor() {
-    // Initialize Mermaid
-    mermaid.initialize({
-      startOnLoad: false,
-      theme: 'default',
-      securityLevel: 'loose',
-      fontFamily: 'system-ui, -apple-system, sans-serif',
-      er: {
-        useMaxWidth: true,
-      },
+    // Initialize Mermaid with theme based on user preference
+    this.configureMermaid();
+
+    this.prefersDark?.addEventListener('change', () => {
+      this.configureMermaid();
+      this.renderDiagram();
     });
 
     // Auto-render when document changes
     effect(() => {
-      const doc = this.designService.document();
-      if (doc.entities.size > 0) {
-        this.renderDiagram();
-      }
+      this.renderDiagram();
     });
+  }
+
+  get isDarkMode(): boolean {
+    return !!this.prefersDark?.matches;
   }
 
   private generateMermaidERD(): string {
@@ -205,18 +239,65 @@ export class SchemaVisualComponent {
       // Clear previous content
       container.innerHTML = '';
 
+      // Reconfigure theme before rendering
+      this.configureMermaid();
+
       // Render new diagram
       const { svg } = await mermaid.render(id, mermaidCode);
       container.innerHTML = svg;
+
+      const svgEl = container.querySelector('svg');
+      if (svgEl) {
+        svgEl.removeAttribute('height');
+        svgEl.setAttribute('width', '100%');
+        svgEl.style.width = '100%';
+        svgEl.style.height = 'auto';
+        svgEl.style.maxWidth = '100%';
+        svgEl.setAttribute('preserveAspectRatio', 'xMinYMin meet');
+      }
     } catch (error) {
       console.error('Mermaid rendering error:', error);
       container.innerHTML = `
         <div style="color: #f44336; padding: 1rem; text-align: center;">
+          <div style="padding: 1rem;">
           <p><strong>Error rendering diagram</strong></p>
           <pre style="text-align: left; background: #fafafa; padding: 1rem; border-radius: 4px; overflow: auto;">${error}</pre>
+            <pre style="padding: 1rem;">${error}</pre>
         </div>
       `;
     }
+  }
+
+  zoomIn(): void {
+    this.scale.update((s) => this.clampScale(s + 0.1));
+  }
+
+  zoomOut(): void {
+    this.scale.update((s) => this.clampScale(s - 0.1));
+  }
+
+  resetZoom(): void {
+    this.scale.set(1);
+  }
+
+  private clampScale(value: number): number {
+    return Math.min(2, Math.max(0.5, Number(value.toFixed(2))));
+  }
+
+  private configureMermaid(): void {
+    const isDark = this.isDarkMode;
+    mermaid.initialize({
+      startOnLoad: false,
+      theme: isDark ? 'dark' : 'neutral',
+      securityLevel: 'loose',
+      fontFamily: 'system-ui, -apple-system, sans-serif',
+      themeVariables: {
+        background: isDark ? '#0f0f10' : '#f7f8fb',
+      },
+      er: {
+        useMaxWidth: true,
+      },
+    });
   }
 
   refreshDiagram(): void {

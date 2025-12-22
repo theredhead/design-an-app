@@ -1,13 +1,11 @@
-/* You can add global styles to this file, and also import other style files */
-
-// Material Design 3 Theme - Customize colors below
+// ===============================
+// 1. Material Theme Setup
+// ===============================
 @use '@angular/material' as mat;
-
 @include mat.core();
 
-// Define Material 3 theme with custom colors
-// Change the hex colors to customize your theme
-$my-theme: mat.define-theme(
+// Light theme
+$my-light-theme: mat.define-theme(
   (
     color: (
       theme-type: light,
@@ -24,12 +22,82 @@ $my-theme: mat.define-theme(
   )
 );
 
-// Apply the Material 3 theme
-@include mat.all-component-themes($my-theme);
+// Dark theme
+$my-dark-theme: mat.define-theme(
+  (
+    color: (
+      theme-type: dark,
+      primary: mat.$violet-palette,
+      tertiary: mat.$cyan-palette,
+    ),
+    typography: (
+      brand-family: 'Roboto, sans-serif',
+      plain-family: 'Roboto, sans-serif',
+    ),
+    density: (
+      scale: 0,
+    ),
+  )
+);
 
+// Apply the light theme by default
+@include mat.all-component-themes($my-light-theme);
+
+// ===============================
+// 2. Dark Mode Theme Overrides
+// ===============================
+@media (prefers-color-scheme: dark) {
+  // Apply full dark theme tokens so component surfaces pick up dark palettes.
+  @include mat.all-component-themes($my-dark-theme);
+
+  :root {
+    color-scheme: dark;
+  }
+
+  body {
+    background-color: var(--mdc-theme-surface, #121212);
+    color: var(--mdc-theme-on-surface, #fff);
+  }
+
+  // Card, tab, and inspector backgrounds
+  mat-tab-group,
+  .mat-mdc-tab-group,
+  .tabs {
+    background: var(--mdc-theme-surface, #232323) !important;
+  }
+  .inspector-panel {
+    background: var(--mdc-theme-surface, #232323) !important;
+    color: var(--mdc-theme-on-surface, #fff) !important;
+  }
+  mat-card,
+  .mat-mdc-card {
+    background: var(--mdc-theme-surface, #121212) !important;
+    color: var(--mdc-theme-on-surface, #fff) !important;
+  }
+
+  // All form controls and text
+  .inspector-panel,
+  .inspector-panel * {
+    color: var(--mdc-theme-on-surface, #fff) !important;
+    caret-color: var(--mdc-theme-on-surface, #fff) !important;
+  }
+
+  // Text fields
+  .mdc-text-field,
+  .mat-mdc-form-field-focus-overlay,
+  .mat-mdc-form-field-subscript-wrapper {
+    background-color: var(--mdc-theme-surface, #121212) !important;
+    color: var(--mdc-theme-on-surface, #fff) !important;
+  }
+}
+
+// ===============================
+// 3. Global Styles
+// ===============================
 html,
 body {
   height: 100%;
+  background-color: var(--mdc-theme-surface);
 }
 
 body {

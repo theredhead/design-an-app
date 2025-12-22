@@ -1,30 +1,39 @@
-import { Component, effect, signal, inject } from '@angular/core';
-import { Router } from '@angular/router';
 import {
+  asEntityName,
+  asPropertyName,
+  asPropertyTypeName,
+  normalizeName,
+} from '@platform/common';
+import type {
   EntityDefinition,
   EntityIndexDefinition,
   PropertyDefinition,
   RelationDefinition,
-  asPropertyName,
-  asPropertyTypeName,
-  asEntityName,
 } from '@platform/common';
+import type { InspectorSelection } from './inspector-selection.model';
+import { Component, computed, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router, RouterModule } from '@angular/router';
+import type { ParamMap } from '@angular/router';
 import { DesignService } from '../services/design.service';
-import { InspectorPanelComponent } from './inspector-panel.component';
-import { InspectorSelection } from './inspector-selection.model';
+import { SelectionService } from '../services/selection.service';
 
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
-import { EntityPropertiesSectionComponent } from './entity-properties-section.component';
+import { EntityPropertiesSectionComponent } from './entity-properties-section/entity-properties-section.component';
 import { EntityRelationsSectionComponent } from './entity-relations-section.component';
-import { EntityIndicesSectionComponent } from './entity-indices-section.component';
+import { EntityIndicesSectionComponent } from './entity-indices-section/entity-indices-section.component';
+import { InspectorPanelComponent } from './inspector/inspector-panel.component';
 
 @Component({
   selector: 'app-entity-editor',
   standalone: true,
   imports: [
     CommonModule,
+    RouterModule,
+    FormsModule,
     MatCardModule,
     MatIconModule,
     EntityPropertiesSectionComponent,
@@ -36,30 +45,50 @@ import { EntityIndicesSectionComponent } from './entity-indices-section.componen
   styleUrls: ['entity-editor.component.scss'],
 })
 export class EntityEditorComponent {
+  // Getters for selected objects for signal-based selection
+  public selectionService = inject(SelectionService);
+  private designService = inject(DesignService);
+  private route = inject(ActivatedRoute);
+  private router = inject(Router);
+  selectedProperty = computed(() => {
+    const sel = this.selectionService.selection();
+    return sel && sel.type === 'property' ? sel.data : null;
+  });
+  selectedRelation = computed(() => {
+    const sel = this.selectionService.selection();
+    return sel && sel.type === 'relation' ? sel.data : null;
+  });
+  selectedIndexDef = computed(() => {
+    const sel = this.selectionService.selection();
+    return sel && sel.type === 'index' ? sel.data : null;
+  });
   // Use signal from service
   get entity(): EntityDefinition | null {
     return this.designService.selectedEntity();
   }
-  inspectorSelection = signal<InspectorSelection | null>(null);
+  get inspectorSelection() {
+    return this.designService.inspectorSelection;
+  }
 
-  // Deselect handler for clicking background
-  onDeselect(event: MouseEvent): void {
-    if (event.target === event.currentTarget) {
-      this.inspectorSelection.set({
-        type: 'document',
-        data: this.designService.getCurrentDocument(),
-      });
-      this.designService.selectEntity(null);
+  get propertyTypeNames(): string[] {
+    return this.designService.getPropertyTypeNames();
+  }
+
+  // Deselect handler for clicking background or keyboard
+  onDeselect(event: MouseEvent | KeyboardEvent | Event): void {
+    if (event instanceof MouseEvent && event.target === event.currentTarget) {
+      this.clearSelectionToDocument();
+      return;
+    }
+
+    if (event instanceof KeyboardEvent) {
+      this.clearSelectionToDocument();
     }
   }
 
   // Deselect handler for explicit panel action
   onDeselectPanel(): void {
-    this.inspectorSelection.set({
-      type: 'document',
-      data: this.designService.getCurrentDocument(),
-    });
-    this.designService.selectEntity(null);
+    this.clearSelectionToDocument();
   }
 
   onAddIndex(): void {
@@ -78,21 +107,12 @@ export class EntityEditorComponent {
       name,
       properties: [],
       sortOrder: 'asc',
+      unique: false,
+      clustered: false,
     };
     entity.indices = [...(entity.indices || []), newIndex];
     this.designService.updateEntity(entity.name, entity);
-    this.onSelectIndex(entity.indices.length - 1, newIndex);
-  }
-
-  onSelectIndex(index: number, indexDef: EntityIndexDefinition): void {
-    const entity = this.entity;
-    if (!entity) return;
-    this.inspectorSelection.set({
-      type: 'index',
-      data: indexDef,
-      entityName: entity.name,
-      index,
-    });
+    this.navigateToIndex(newIndex);
   }
 
   get propertyColumns() {
@@ -109,40 +129,83 @@ export class EntityEditorComponent {
       : ['name', 'type', 'target', 'actions'];
   }
 
-  private designService = inject(DesignService);
-
   constructor() {
-    // Show document metadata when no entity is selected
-    if (!this.entity) {
-      this.inspectorSelection.set({
-        type: 'document',
-        data: this.designService.getCurrentDocument(),
-      });
-    }
+    this.route.paramMap
+      .pipe(takeUntilDestroyed())
+      .subscribe((params) => this.syncSelectionFromRoute(params));
 
-    // Only auto-switch inspector to entity if nothing or document is selected
-    effect(() => {
-      const entity = this.entity;
-      const selection = this.inspectorSelection();
-      if (entity && (!selection || selection.type === 'document')) {
-        this.inspectorSelection.set({
-          type: 'entity',
-          data: entity,
-        });
-      }
-    });
+    // On load, if nothing is selected, show document inspector
+    if (!this.inspectorSelection()) {
+      this.designService.selectDocument();
+    }
   }
 
-  onSelectEntity(): void {
-    const currentEntity = this.entity;
-    if (!currentEntity) return;
-    this.inspectorSelection.set({
-      type: 'entity',
-      data: currentEntity,
-    });
-    this.designService.selectEntity(currentEntity.name);
-    this.designService.selectProperty(null);
-    this.designService.selectRelation(null);
+  private syncSelectionFromRoute(params: ParamMap): void {
+    const docId = params.get('docId') ?? 'current';
+    const entityName = params.get('entityName');
+    const propertyName = params.get('propertyName');
+    const relationName = params.get('relationName');
+    const indexName = params.get('indexName');
+
+    if (!entityName) {
+      this.designService.selectEntity(null);
+      this.designService.selectProperty(null);
+      this.designService.selectRelation(null);
+      this.designService.selectIndex(null);
+      this.selectionService.selectDocument(
+        this.designService.getCurrentDocument()
+      );
+      this.designService.selectDocument();
+      return;
+    }
+
+    const doc = this.designService.getCurrentDocument();
+    const entity = doc.entities.get(asEntityName(entityName));
+    if (!entity) {
+      this.router.navigate(['/doc', docId, 'editor']);
+      return;
+    }
+
+    this.designService.selectEntity(entity.name);
+    this.selectionService.selectEntity(entity);
+
+    if (propertyName !== null) {
+      const index = entity.properties?.findIndex(
+        (p) => p.name === propertyName
+      );
+      if (typeof index === 'number' && index >= 0) {
+        const property = entity.properties[index];
+        this.designService.selectProperty(property.name, index);
+        this.selectionService.selectProperty(property, entity.name, index);
+        return;
+      }
+      this.router.navigate(['/doc', docId, 'editor', 'entity', entity.name]);
+      return;
+    }
+
+    if (relationName !== null) {
+      const index = entity.relations?.findIndex((r) => r.name === relationName);
+      if (typeof index === 'number' && index >= 0) {
+        const relation = entity.relations[index];
+        this.designService.selectRelation(relation.name, index);
+        this.selectionService.selectRelation(relation, entity.name, index);
+        return;
+      }
+      this.router.navigate(['/doc', docId, 'editor', 'entity', entity.name]);
+      return;
+    }
+
+    if (indexName !== null) {
+      const index = entity.indices?.findIndex((idx) => idx.name === indexName);
+      if (typeof index === 'number' && index >= 0) {
+        const indexDef = entity.indices[index];
+        this.designService.selectIndex(index);
+        this.selectionService.selectIndex(indexDef, entity.name, index);
+        return;
+      }
+      this.router.navigate(['/doc', docId, 'editor', 'entity', entity.name]);
+      return;
+    }
   }
 
   isEntitySelected(): boolean {
@@ -150,57 +213,125 @@ export class EntityEditorComponent {
     return selection?.type === 'entity';
   }
 
-  onSelectProperty(property: PropertyDefinition, index: number): void {
+  onSelectEntity(): void {
     const currentEntity = this.entity;
     if (!currentEntity) return;
-    this.inspectorSelection.set({
-      type: 'property',
-      data: property,
-      entityName: currentEntity.name,
-      index,
-    });
-    this.designService.selectProperty(property.name);
-    this.designService.selectRelation(null);
-    // Always update the URL
-    const normalizedEntityName = this.normalizeName(currentEntity.name);
-    const normalizedPropertyName = this.normalizeName(property.name);
+    this.navigateToEntity(currentEntity.name);
+  }
+
+  onSelectProperty(property: PropertyDefinition): void {
+    this.navigateToProperty(property);
+  }
+
+  onSelectRelation(relation: RelationDefinition): void {
+    this.navigateToRelation(relation);
+  }
+
+  onSelectIndex(indexDef: EntityIndexDefinition): void {
+    this.navigateToIndex(indexDef);
+  }
+
+  navigateToEntity(entityName: string | null): void {
+    if (!entityName) {
+      const docId = this.getDocId();
+      this.router.navigate(['/doc', docId, 'editor']);
+      return;
+    }
+    const docId = this.getDocId();
+    this.router.navigate(['/doc', docId, 'editor', 'entity', entityName]);
+  }
+
+  navigateToProperty(property: PropertyDefinition): void {
+    const entity = this.entity;
+    if (!entity) return;
+    const ensuredName = this.ensurePropertyName(property, entity);
+    if (!ensuredName) return;
+    const docId = this.getDocId();
     this.router.navigate([
-      '/design/editor/entity',
-      normalizedEntityName,
+      '/doc',
+      docId,
+      'editor',
+      'entity',
+      entity.name,
       'property',
-      normalizedPropertyName,
+      ensuredName,
     ]);
   }
 
-  onSelectRelation(relation: RelationDefinition, index: number): void {
-    const currentEntity = this.entity;
-    if (!currentEntity) return;
-    this.inspectorSelection.set({
-      type: 'relation',
-      data: relation,
-      entityName: currentEntity.name,
-      index,
-    });
-    this.designService.selectRelation(relation.name);
-    this.designService.selectProperty(null);
-    // Always update the URL
-    const normalizedEntityName = this.normalizeName(currentEntity.name);
-    const normalizedRelationName = this.normalizeName(relation.name);
+  navigateToRelation(relation: RelationDefinition): void {
+    const entity = this.entity;
+    if (!entity) return;
+    const ensuredName = this.ensureRelationName(relation, entity);
+    if (!ensuredName) return;
+    const docId = this.getDocId();
     this.router.navigate([
-      '/design/editor/entity',
-      normalizedEntityName,
+      '/doc',
+      docId,
+      'editor',
+      'entity',
+      entity.name,
       'relation',
-      normalizedRelationName,
+      ensuredName,
     ]);
   }
 
-  private router = inject(Router);
+  navigateToIndex(indexDef: EntityIndexDefinition): void {
+    const entity = this.entity;
+    if (!entity) return;
+    const ensuredName = this.ensureIndexName(indexDef, entity);
+    if (!ensuredName) return;
+    const docId = this.getDocId();
+    this.router.navigate([
+      '/doc',
+      docId,
+      'editor',
+      'entity',
+      entity.name,
+      'index',
+      ensuredName,
+    ]);
+  }
 
-  private normalizeName(name: string): string {
-    return name
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-|-$/g, '');
+  private ensurePropertyName(
+    property: PropertyDefinition,
+    entity: EntityDefinition
+  ): string | null {
+    if (property?.name) return property.name;
+    const normalized = asPropertyName(
+      normalizeName(property?.displayName || 'property')
+    );
+    property.name = normalized;
+    const idx = entity.properties.findIndex((p) => p === property);
+    if (idx >= 0) {
+      this.designService.updateProperty(entity.name, idx, property);
+    }
+    return property.name || null;
+  }
+
+  private ensureRelationName(
+    relation: RelationDefinition,
+    entity: EntityDefinition
+  ): string | null {
+    if (relation?.name) return relation.name;
+    const normalized = normalizeName(relation?.displayName || 'relation');
+    relation.name = normalized;
+    const idx = entity.relations.findIndex((r) => r === relation);
+    if (idx >= 0) {
+      this.designService.updateRelation(entity.name, idx, relation);
+    }
+    return relation.name || null;
+  }
+
+  private ensureIndexName(
+    indexDef: EntityIndexDefinition,
+    entity: EntityDefinition
+  ): string | null {
+    if (indexDef?.name) return indexDef.name;
+    const firstProp = indexDef.properties?.[0] || 'index';
+    const normalized = normalizeName(`idx ${firstProp}`);
+    indexDef.name = normalized;
+    this.designService.updateEntity(entity.name, entity);
+    return indexDef.name || null;
   }
 
   isPropertySelected(index: number): boolean {
@@ -216,35 +347,113 @@ export class EntityEditorComponent {
   onInspectorSave(selection: InspectorSelection | null): void {
     if (!selection) return;
 
+    const currentEntityName = this.route.snapshot.paramMap.get('entityName');
+    const currentPropertyName =
+      this.route.snapshot.paramMap.get('propertyName');
+    const currentRelationName =
+      this.route.snapshot.paramMap.get('relationName');
+    const currentIndexName = this.route.snapshot.paramMap.get('indexName');
+
     if (selection.type === 'document') {
       // Document changes are already in the data object, no additional save needed
       // The document is passed by reference so changes are already applied
     } else if (selection.type === 'entity') {
       this.designService.updateEntity(selection.data.name, selection.data);
+      if (currentEntityName && currentEntityName !== selection.data.name) {
+        this.navigateToEntity(selection.data.name);
+      }
     } else if (selection.type === 'property') {
       this.designService.updateProperty(
         selection.entityName,
         selection.index,
         selection.data
       );
+      if (
+        currentEntityName === selection.entityName &&
+        currentPropertyName &&
+        currentPropertyName !== selection.data.name
+      ) {
+        this.navigateToProperty(selection.data);
+      }
     } else if (selection.type === 'relation') {
       this.designService.updateRelation(
         selection.entityName,
         selection.index,
         selection.data
       );
+      if (
+        currentEntityName === selection.entityName &&
+        currentRelationName &&
+        currentRelationName !== selection.data.name
+      ) {
+        this.navigateToRelation(selection.data);
+      }
+    } else if (selection.type === 'index') {
+      this.updateIndex(selection);
+      if (
+        currentEntityName === selection.entityName &&
+        currentIndexName &&
+        currentIndexName !== selection.data.name
+      ) {
+        this.navigateToIndex(selection.data);
+      }
     }
   }
 
-  onInspectorClose(): void {
-    // If an entity is selected, deselect it to show document metadata
-    if (this.entity) {
-      this.designService.selectEntity(null);
-    }
-    this.inspectorSelection.set({
-      type: 'document',
-      data: this.designService.getCurrentDocument(),
+  private updateIndex(
+    selection: Extract<InspectorSelection, { type: 'index' }>
+  ) {
+    const entity = this.allEntities.find(
+      (e) => e.name === selection.entityName
+    );
+    if (!entity || typeof selection.index !== 'number') return;
+
+    const updatedIndices = (entity.indices || []).map((idx, i) =>
+      i === selection.index ? selection.data : idx
+    );
+    this.designService.updateEntity(entity.name, {
+      ...entity,
+      indices: updatedIndices,
     });
+  }
+
+  onInspectorClose(): void {
+    const docId = this.getDocId();
+    const entityName = this.route.snapshot.paramMap.get('entityName');
+    const propertyName = this.route.snapshot.paramMap.get('propertyName');
+    const relationName = this.route.snapshot.paramMap.get('relationName');
+    const indexName = this.route.snapshot.paramMap.get('indexName');
+
+    if (propertyName || relationName || indexName) {
+      if (entityName) {
+        this.router.navigate(['/doc', docId, 'editor', 'entity', entityName]);
+        return;
+      }
+    }
+
+    if (entityName) {
+      this.clearSelectionToDocument();
+      return;
+    }
+
+    this.clearSelectionToDocument();
+  }
+
+  private getDocId(): string {
+    return this.route.snapshot.paramMap.get('docId') ?? 'current';
+  }
+
+  private clearSelectionToDocument(): void {
+    this.designService.selectEntity(null);
+    this.designService.selectProperty(null);
+    this.designService.selectRelation(null);
+    this.designService.selectIndex(null);
+    this.selectionService.selectDocument(
+      this.designService.getCurrentDocument()
+    );
+    this.designService.selectDocument();
+    const docId = this.getDocId();
+    this.router.navigate(['/doc', docId, 'editor']);
   }
 
   onDisplayNameChange(): void {
@@ -273,93 +482,9 @@ export class EntityEditorComponent {
     }
   }
 
-  onAddProperty(): void {
-    const currentEntity = this.entity;
-    if (!currentEntity) return;
-    if (currentEntity.isSystemEntity) {
-      alert('Cannot modify system entities');
-      return;
-    }
-
-    // Create a new property with placeholder values and select it in the inspector
-    const baseName = 'new_property';
-    let name = baseName;
-    let counter = 1;
-    const existingNames = new Set(
-      currentEntity.properties.map((p: PropertyDefinition) => p.name)
-    );
-    while (existingNames.has(asPropertyName(name))) {
-      name = `${baseName}_${counter++}`;
-    }
-    const property: PropertyDefinition = {
-      displayName: '',
-      name: asPropertyName(name),
-      labelText: '',
-      helpText: '',
-      description: '',
-      type: asPropertyTypeName('string'),
-      isNullable: false,
-      isUnique: false,
-      validators: [],
-    };
-    this.designService.addProperty(currentEntity.name, property);
-    // Select the new property in the inspector
-    const index = currentEntity.properties.length;
-    this.onSelectProperty(property, index);
-  }
-
-  onDeleteProperty(index: number): void {
-    const currentEntity = this.entity;
-    if (!currentEntity) return;
-    if (currentEntity.isSystemEntity) {
-      alert('Cannot modify system entities');
-      return;
-    }
-    if (confirm('Delete this property?')) {
-      this.designService.deleteProperty(currentEntity.name, index);
-    }
-  }
-
-  onAddRelation(): void {
-    const currentEntity = this.entity;
-    if (!currentEntity) return;
-    if (currentEntity.isSystemEntity) {
-      alert('Cannot modify system entities');
-      return;
-    }
-
-    // Create a new relation with placeholder values and select it in the inspector
-    const baseName = 'new_relation';
-    let name = baseName;
-    let counter = 1;
-    const existingNames = new Set(
-      currentEntity.relations.map((r: RelationDefinition) => r.name)
-    );
-    while (existingNames.has(name)) {
-      name = `${baseName}_${counter++}`;
-    }
-    const relation = {
-      displayName: '',
-      name,
-      description: '',
-      targetEntity: asEntityName(''),
-      relationType: 'many-to-one' as const,
-      foreignKeyProperties: [],
-      reverseRelationName: '',
-      reverseRelationDisplayName: '',
-    };
-    this.designService.addRelation(currentEntity.name, relation);
-    // Select the new relation in the inspector
-    const index = currentEntity.relations.length;
-    this.onSelectRelation(relation, index);
-  }
-
-  onDeleteRelation(index: number): void {
-    const currentEntity = this.entity;
-    if (!currentEntity) return;
-    if (confirm('Delete this relation?')) {
-      this.designService.deleteRelation(currentEntity.name, index);
-    }
+  get allEntities(): EntityDefinition[] {
+    const doc = this.designService.getCurrentDocument();
+    return Array.from(doc.entities.values());
   }
 
   getPropertySelectedIndex(): number | null {
@@ -384,5 +509,69 @@ export class EntityEditorComponent {
       return sel.index;
     }
     return null;
+  }
+
+  onAddRelation(): void {
+    const currentEntity = this.entity;
+    if (!currentEntity) return;
+    if (currentEntity.isSystemEntity) {
+      alert('Cannot modify system entities');
+      return;
+    }
+    // Create a new relation with placeholder values and select it in the inspector
+    const baseName = 'new_relation';
+    let name = baseName;
+    let counter = 1;
+    const existingNames = new Set(
+      currentEntity.relations.map((r: RelationDefinition) => r.name)
+    );
+    while (existingNames.has(name)) {
+      name = `${baseName}_${counter++}`;
+    }
+    const relation = {
+      displayName: '',
+      name,
+      description: '',
+      targetEntity: asEntityName(''),
+      relationType: 'many-to-one' as const,
+      isRequired: false,
+      foreignKeyProperties: [],
+      reverseRelationName: '',
+      reverseRelationDisplayName: '',
+    };
+    this.designService.addRelation(currentEntity.name, relation);
+    this.navigateToRelation(relation);
+  }
+
+  onAddProperty(): void {
+    const currentEntity = this.entity;
+    if (!currentEntity) return;
+    if (currentEntity.isSystemEntity) {
+      alert('Cannot modify system entities');
+      return;
+    }
+    // Create a new property with placeholder values and select it in the inspector
+    const baseName = 'new_property';
+    let name = baseName;
+    let counter = 1;
+    const existingNames = new Set(
+      currentEntity.properties.map((p: PropertyDefinition) => p.name)
+    );
+    while (existingNames.has(asPropertyName(name))) {
+      name = `${baseName}_${counter++}`;
+    }
+    const property: PropertyDefinition = {
+      displayName: '',
+      name: asPropertyName(name),
+      labelText: '',
+      helpText: '',
+      description: '',
+      type: asPropertyTypeName('string'),
+      isNullable: false,
+      isUnique: false,
+      validators: [],
+    };
+    this.designService.addProperty(currentEntity.name, property);
+    this.navigateToProperty(property);
   }
 }

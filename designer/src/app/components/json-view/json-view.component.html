@@ -1,0 +1,25 @@
+<div class="json-view">
+  <div class="toolbar">
+    <h2>JSON Document</h2>
+    <div class="actions">
+      <button mat-raised-button color="primary" (click)="copyToClipboard()">
+        <mat-icon>content_copy</mat-icon>
+        Copy
+      </button>
+      <button mat-raised-button (click)="downloadJson()">
+        <mat-icon>download</mat-icon>
+        Download
+      </button>
+    </div>
+  </div>
+
+  <div class="json-container">
+    <pre class="json-content">{{ formattedJson() }}</pre>
+  </div>
+
+  <div class="info-bar">
+    <span>Entities: {{ entityCount() }}</span>
+    <span>Property Types: {{ propertyTypeCount() }}</span>
+    <span>Size: {{ jsonSize() }}</span>
+  </div>
+</div>

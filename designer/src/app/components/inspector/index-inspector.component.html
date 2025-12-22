@@ -1,0 +1,62 @@
+<!-- Index Inspector Template -->
+<ng-container *ngIf="selection() as sel; else empty">
+  <h2>Index</h2>
+  <ng-container *ngIf="sel.data as data">
+  <mat-form-field appearance="outline" class="w-100">
+    <mat-label>Name</mat-label>
+    <input matInput [disabled]="readOnly()" [(ngModel)]="data.name" (ngModelChange)="onDisplayNameChange($event)" (blur)="onSave()" />
+  </mat-form-field>
+  <mat-form-field appearance="outline" class="w-100">
+    <mat-label>Properties</mat-label>
+    <mat-chip-grid #chipList>
+      <mat-chip
+        *ngFor="let prop of data.properties; let i = index"
+        [disabled]="readOnly()"
+        [removable]="!readOnly()"
+        (removed)="removeProperty(i)"
+      >
+        {{ prop }}
+        <button matChipRemove [disabled]="readOnly()" aria-label="Remove property">&#10005;</button>
+      </mat-chip>
+      <input
+        matInput
+        placeholder="Add property"
+        #propertyInput
+        [disabled]="readOnly()"
+        [matChipInputFor]="chipList"
+        [matChipInputSeparatorKeyCodes]="separatorKeys"
+        (matChipInputTokenEnd)="addProperty($event)"
+        [matAutocomplete]="auto"
+      />
+    </mat-chip-grid>
+    <mat-autocomplete #auto="matAutocomplete" (optionSelected)="selectProperty($event)">
+      <mat-option *ngFor="let option of availableProperties" [value]="option">
+        {{ option }}
+      </mat-option>
+    </mat-autocomplete>
+  </mat-form-field>
+  <mat-form-field appearance="outline" class="w-100">
+    <mat-label>Sort Order</mat-label>
+    <mat-select [disabled]="readOnly()" [ngModel]="data.sortOrder" (ngModelChange)="onSortOrderChange($event)">
+      <mat-option value="asc">Ascending</mat-option>
+      <mat-option value="desc">Descending</mat-option>
+    </mat-select>
+  </mat-form-field>
+  <div class="index-flags">
+    <div>
+      <mat-checkbox [disabled]="readOnly()" [checked]="!!data.unique" (change)="onUniqueChange($event.checked)">
+        Unique
+      </mat-checkbox>
+    </div>
+    <div>
+      <mat-checkbox [disabled]="readOnly()" [checked]="!!data.clustered" (change)="onClusteredChange($event.checked)">
+        Clustered
+      </mat-checkbox>
+    </div>
+  </div>
+  <!-- ...existing code for index inspector... -->
+  </ng-container>
+</ng-container>
+<ng-template #empty>
+  <div class="inspector-empty">Nothing to display.</div>
+</ng-template>

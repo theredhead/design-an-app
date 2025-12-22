@@ -8,11 +8,13 @@ import {
 /**
  * State interface for the designer
  */
+
 export interface DesignerState {
   document: DesignDocument;
   selectedEntityName: string | null;
   selectedPropertyName: string | null;
   selectedRelationName: string | null;
+  selectedIndex: number | null;
   isDirty: boolean;
   lastSaved: Date | null;
 }
@@ -45,6 +47,14 @@ export enum DesignActionType {
   UPDATE_RELATION = '[Design] Update Relation',
   DELETE_RELATION = '[Design] Delete Relation',
   SELECT_RELATION = '[Design] Select Relation',
+
+  // Index actions
+  SELECT_INDEX = '[Design] Select Index',
+}
+
+export interface SelectIndexAction {
+  type: DesignActionType.SELECT_INDEX;
+  payload: { index: number | null };
 }
 
 /**
@@ -181,6 +191,7 @@ export type DesignAction =
   | UpdateRelationAction
   | DeleteRelationAction
   | SelectRelationAction
+  | SelectIndexAction
   | MarkSavedAction
   | MarkModifiedAction;
 
@@ -188,6 +199,10 @@ export type DesignAction =
  * Action creators
  */
 export const DesignActions = {
+  selectIndex: (index: number | null): SelectIndexAction => ({
+    type: DesignActionType.SELECT_INDEX,
+    payload: { index },
+  }),
   newDocument: (name: string, description: string): NewDocumentAction => ({
     type: DesignActionType.NEW_DOCUMENT,
     payload: { name, description },

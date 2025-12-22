@@ -1,5 +1,11 @@
 <div class="editor-container">
-  <div class="editor-main" (click)="onDeselect($event)">
+  <div
+    class="editor-main"
+    tabindex="0"
+    (click)="onDeselect($event)"
+    (keydown.enter)="onDeselect($event)"
+    (keydown.space)="onDeselect($event)"
+  >
     @if (entity) {
     <mat-card (click)="$event.stopPropagation()">
       @if (entity.isSystemEntity) {
@@ -11,20 +17,20 @@
       <mat-card-content>
         <app-entity-properties-section
           [entity]="entity"
-          [selectedIndex]="getPropertySelectedIndex()"
-          (selectProperty)="onSelectProperty($event.property, $event.index)"
+          [selectedProperty]="selectedProperty()"
+          (selectProperty)="onSelectProperty($event.property)"
           (addProperty)="onAddProperty()"
         ></app-entity-properties-section>
         <app-entity-relations-section
           [entity]="entity"
-          [selectedIndex]="getRelationSelectedIndex()"
-          (selectRelation)="onSelectRelation($event.relation, $event.index)"
+          [selectedRelation]="selectedRelation()"
+          (selectRelation)="onSelectRelation($event.relation)"
           (addRelation)="onAddRelation()"
         ></app-entity-relations-section>
         <app-entity-indices-section
           [entity]="entity"
-          [selectedIndex]="getIndexSelectedIndex()"
-          (selectIndex)="onSelectIndex($event.index, $event.indexDef)"
+          [selectedIndexDef]="selectedIndexDef()"
+          (selectIndex)="onSelectIndex($event.indexDef)"
           (addIndex)="onAddIndex()"
         ></app-entity-indices-section>
       </mat-card-content>
@@ -32,7 +38,7 @@
     } @else {
     <mat-card class="no-selection" (click)="$event.stopPropagation()">
       <mat-card-content>
-        <mat-icon>description</mat-icon>
+          <mat-icon>description</mat-icon>
         <p>Select an entity to edit or create a new one</p>
       </mat-card-content>
     </mat-card>
@@ -40,9 +46,11 @@
   </div>
   <div class="editor-inspector">
     <app-inspector-panel
-      [selection]="inspectorSelection()"
+      [selection]="selectionService.selection()"
+      [propertyTypeNames]="propertyTypeNames"
+      [entities]="allEntities"
       (save)="onInspectorSave($event)"
-      (close)="onInspectorClose()"
+      (inspectorClose)="onInspectorClose()"
       (deselect)="onDeselectPanel()"
     ></app-inspector-panel>
   </div>

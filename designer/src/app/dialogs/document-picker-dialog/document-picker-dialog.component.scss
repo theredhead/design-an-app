@@ -1,0 +1,20 @@
+mat-list-item.current {
+  background-color: rgba(0, 0, 0, 0.04);
+}
+
+.current-badge {
+  color: #1976d2;
+  font-weight: 500;
+  margin-left: 8px;
+}
+
+mat-dialog-content {
+  min-width: 500px;
+  max-height: 400px;
+}
+
+.empty {
+  text-align: center;
+  padding: 20px;
+  color: #999;
+}

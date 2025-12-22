@@ -1,19 +1,19 @@
 import { Injectable, signal, computed, effect } from '@angular/core';
 import {
   DesignDocument,
+  DesignDocumentFactory,
+  asEntityName,
+  asPropertyTypeName,
+} from '@platform/common';
+import type {
   EntityDefinition,
   PropertyDefinition,
   RelationDefinition,
   PropertyTypeDefinition,
-  asEntityName,
-  asPropertyTypeName,
-  type PropertyTypeName,
+  PropertyTypeName,
 } from '@platform/common';
-import {
-  DesignAction,
-  DesignActions,
-  DesignerState,
-} from '../state/design.actions';
+import { DesignActions } from '../state/design.actions';
+import type { DesignAction, DesignerState } from '../state/design.actions';
 import { designReducer, initialDesignerState } from '../state/design.reducer';
 
 export interface DocumentMetadata {
@@ -39,6 +39,9 @@ export class DesignService {
   private currentDocumentId: string | null = null;
 
   // Computed signals
+  readonly inspectorSelection = signal<
+    import('../components/inspector-selection.model').InspectorSelection | null
+  >(null);
   readonly document = computed(() => this.state().document);
   readonly selectedEntity = computed(() => {
     const state = this.state();
@@ -55,6 +58,7 @@ export class DesignService {
     () => this.state().selectedRelationName
   );
   readonly isDirty = computed(() => this.state().isDirty);
+  readonly selectedIndex = computed(() => this.state().selectedIndex);
 
   constructor() {
     // Auto-load from localStorage on initialization
@@ -67,6 +71,31 @@ export class DesignService {
         this.saveDocument(this.currentDocumentId, doc);
       }
     });
+  }
+
+  selectIndex(index: number | null): void {
+    this.dispatch(DesignActions.selectIndex(index));
+    const entityName = this.state().selectedEntityName;
+    if (entityName && typeof index === 'number') {
+      const entity = this.state().document.entities.get(
+        asEntityName(entityName)
+      );
+      const indexDef = entity?.indices?.[index];
+      if (entity && indexDef) {
+        this.inspectorSelection.set({
+          type: 'index',
+          data: indexDef,
+          entityName,
+          index,
+        });
+        return;
+      }
+    }
+    if (entityName) {
+      this.selectEntity(entityName);
+    } else {
+      this.selectDocument();
+    }
   }
 
   /**
@@ -216,10 +245,7 @@ export class DesignService {
    */
   createDocument(name: string, description: string): string {
     const id = `doc-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
-    const doc = new DesignDocument();
-    doc.name = name;
-    doc.description = description;
-    doc.version = '1.0.0';
+    const doc = DesignDocumentFactory.createWithDefaults(name, description);
 
     this.newDocument(doc);
     this.currentDocumentId = id;
@@ -316,7 +342,37 @@ export class DesignService {
         v as PropertyTypeDefinition,
       ]) as [PropertyTypeName, PropertyTypeDefinition][]
     );
+    this.ensureDefaultPropertyTypes(doc);
+    this.ensureDefaultEntities(doc);
     this.dispatch(DesignActions.loadDocument(doc));
+  }
+
+  private ensureDefaultPropertyTypes(doc: DesignDocument): void {
+    const initial = DesignDocumentFactory.createInitial();
+    if (!doc.propertyTypes || doc.propertyTypes.size === 0) {
+      doc.propertyTypes = new Map(initial.propertyTypes);
+      return;
+    }
+
+    for (const [typeName, def] of initial.propertyTypes) {
+      if (!doc.propertyTypes.has(typeName)) {
+        doc.propertyTypes.set(typeName, def);
+      }
+    }
+  }
+
+  private ensureDefaultEntities(doc: DesignDocument): void {
+    const initial = DesignDocumentFactory.createInitial();
+    if (!doc.entities) {
+      doc.entities = new Map(initial.entities);
+      return;
+    }
+
+    for (const [entityName, entityDef] of initial.entities) {
+      if (!doc.entities.has(entityName)) {
+        doc.entities.set(entityName, entityDef);
+      }
+    }
   }
 
   /**
@@ -324,20 +380,89 @@ export class DesignService {
    */
   selectEntity(name: string | null): void {
     this.dispatch(DesignActions.selectEntity(name));
+    if (name) {
+      const entity = this.state().document.entities.get(asEntityName(name));
+      if (entity) {
+        this.inspectorSelection.set({
+          type: 'entity',
+          data: entity,
+          entityName: entity.name,
+        });
+        return;
+      }
+    }
+    this.selectDocument();
   }
 
   /**
    * Select a property for editing
    */
-  selectProperty(propertyName: string | null): void {
+  selectProperty(propertyName: string | null, index?: number | null): void {
     this.dispatch(DesignActions.selectProperty(propertyName));
+    const entityName = this.state().selectedEntityName;
+    if (entityName && propertyName) {
+      const entity = this.state().document.entities.get(
+        asEntityName(entityName)
+      );
+      const propertyIndex =
+        index ??
+        entity?.properties.findIndex((p) => p.name === propertyName) ??
+        -1;
+      const property = entity?.properties[propertyIndex];
+      if (entity && property && propertyIndex >= 0) {
+        this.inspectorSelection.set({
+          type: 'property',
+          data: property,
+          entityName,
+          index: propertyIndex,
+        });
+        return;
+      }
+    }
+    if (entityName) {
+      this.selectEntity(entityName);
+    } else {
+      this.selectDocument();
+    }
   }
 
   /**
    * Select a relation for editing
    */
-  selectRelation(relationName: string | null): void {
+  selectRelation(relationName: string | null, index?: number | null): void {
     this.dispatch(DesignActions.selectRelation(relationName));
+    const entityName = this.state().selectedEntityName;
+    if (entityName && relationName) {
+      const entity = this.state().document.entities.get(
+        asEntityName(entityName)
+      );
+      const relationIndex =
+        index ??
+        entity?.relations?.findIndex((r) => r.name === relationName) ??
+        -1;
+      const relation = entity?.relations?.[relationIndex];
+      if (entity && relation && relationIndex >= 0) {
+        this.inspectorSelection.set({
+          type: 'relation',
+          data: relation,
+          entityName,
+          index: relationIndex,
+        });
+        return;
+      }
+    }
+    if (entityName) {
+      this.selectEntity(entityName);
+    } else {
+      this.selectDocument();
+    }
+  }
+
+  selectDocument(): void {
+    this.inspectorSelection.set({
+      type: 'document',
+      data: this.getCurrentDocument(),
+    });
   }
 
   /**

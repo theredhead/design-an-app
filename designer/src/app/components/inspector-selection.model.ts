@@ -1,7 +1,35 @@
 // InspectorSelection type for inspector-panel and entity-editor communication
+import type {
+  DesignDocument,
+  EntityDefinition,
+  EntityIndexDefinition,
+  PropertyDefinition,
+  RelationDefinition,
+} from '@platform/common';
+
 export type InspectorSelection =
-  | { type: 'entity'; data: any; entityName?: string; index?: number }
-  | { type: 'property'; data: any; entityName: string; index: number }
-  | { type: 'relation'; data: any; entityName: string; index: number }
-  | { type: 'index'; data: any; entityName: string; index: number }
-  | { type: 'document'; data: any };
+  | {
+      type: 'entity';
+      data: EntityDefinition;
+      entityName?: string;
+      index?: number;
+    }
+  | {
+      type: 'property';
+      data: PropertyDefinition;
+      entityName: string;
+      index: number;
+    }
+  | {
+      type: 'relation';
+      data: RelationDefinition;
+      entityName: string;
+      index: number;
+    }
+  | {
+      type: 'index';
+      data: EntityIndexDefinition;
+      entityName: string;
+      index: number;
+    }
+  | { type: 'document'; data: DesignDocument };

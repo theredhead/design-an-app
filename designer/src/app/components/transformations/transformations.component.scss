@@ -1,0 +1,152 @@
+:host {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+}
+
+.transformations-page {
+  flex: 1;
+  display: flex;
+  gap: 16px;
+  padding: 16px;
+  box-sizing: border-box;
+  min-height: 0;
+}
+
+.pane {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+}
+
+mat-card {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.list-pane,
+.outputs-pane {
+  overflow: auto;
+  max-height: calc(100vh - 220px);
+}
+
+.outputs-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow-x: hidden;
+}
+
+.outputs-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.outputs-list {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+.group {
+  margin-bottom: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.group-title {
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 0;
+}
+
+.meta {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+mat-card-actions {
+  display: flex;
+  justify-content: flex-end;
+  padding: 12px 16px 16px;
+  gap: 8px;
+}
+
+.outputs-pane .output {
+  padding: 8px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  cursor: pointer;
+}
+
+.output.selected {
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 4px;
+}
+
+.output-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.output-title {
+  font-weight: 600;
+}
+
+.output-meta {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.muted {
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.muted.small {
+  font-size: 12px;
+}
+
+.running {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dialog-content {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.dialog-pre {
+  margin: 0;
+  max-height: 60vh;
+  overflow: auto;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 6px;
+  padding: 12px;
+}
+
+.dialog-pre code {
+  white-space: pre;
+  display: block;
+  color: #e3e8ef;
+}
+
+.syntax-keyword {
+  color: #80cbc4;
+  font-weight: 600;
+}
+
+.syntax-string {
+  color: #c792ea;
+}

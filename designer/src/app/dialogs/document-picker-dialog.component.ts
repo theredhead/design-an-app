@@ -6,9 +6,10 @@ import {
   MatDialogRef,
 } from '@angular/material/dialog';
 import { MatButtonModule } from '@angular/material/button';
-import { MatListModule } from '@angular/material/list';
 import { MatIconModule } from '@angular/material/icon';
-import { DocumentMetadata } from '../services/design.service';
+import { MatListModule } from '@angular/material/list';
+import { MatTooltipModule } from '@angular/material/tooltip';
+import type { DocumentMetadata } from '../services/design.service';
 
 export interface DocumentPickerDialogData {
   documents: DocumentMetadata[];
@@ -27,8 +28,9 @@ export interface DocumentPickerResult {
   imports: [
     CommonModule,
     MatDialogModule,
-    MatButtonModule,
     MatListModule,
+    MatTooltipModule,
+    MatButtonModule,
     MatIconModule,
   ],
   template: `
@@ -78,9 +80,8 @@ export interface DocumentPickerResult {
         }
       </mat-list>
       } @if (data.documents.length === 0) {
-      <p style="text-align: center; padding: 20px; color: #999;">
-        No saved documents
-      </p>
+      <p style="text-align: center; padding: 20px; color: #999;"></p>
+      <p style="padding: 20px;">No saved documents</p>
       }
     </mat-dialog-content>
     <mat-dialog-actions align="end">

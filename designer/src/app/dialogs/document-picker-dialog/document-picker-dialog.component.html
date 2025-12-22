@@ -1,0 +1,52 @@
+<h2 mat-dialog-title>Manage Documents</h2>
+<mat-dialog-content>
+  @if (data.documents.length > 0) {
+  <mat-list>
+    @for (doc of data.documents; track doc.id) {
+    <mat-list-item [class.current]="doc.id === data.currentDocumentId">
+      <mat-icon matListItemIcon>description</mat-icon>
+      <div matListItemTitle>
+        {{ doc.name }}
+        @if (doc.id === data.currentDocumentId) {
+        <span class="current-badge">(current)</span>
+        }
+      </div>
+      <div matListItemLine>
+        {{ doc.description }} • {{ doc.lastModified | date : 'short' }}
+      </div>
+      <div matListItemMeta>
+        <button
+          mat-icon-button
+          (click)="onLoad(doc.id)"
+          [disabled]="doc.id === data.currentDocumentId"
+          matTooltip="Load"
+        >
+          <mat-icon>folder_open</mat-icon>
+        </button>
+        <button
+          mat-icon-button
+          (click)="onRename(doc.id)"
+          [disabled]="doc.id !== data.currentDocumentId"
+          matTooltip="Rename"
+        >
+          <mat-icon>edit</mat-icon>
+        </button>
+        <button
+          mat-icon-button
+          color="warn"
+          (click)="onDelete(doc.id)"
+          matTooltip="Delete"
+        >
+          <mat-icon>delete</mat-icon>
+        </button>
+      </div>
+    </mat-list-item>
+    }
+  </mat-list>
+  } @if (data.documents.length === 0) {
+  <p class="empty" aria-live="polite">No saved documents</p>
+  }
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button mat-button (click)="onClose()">Close</button>
+</mat-dialog-actions>

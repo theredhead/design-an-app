@@ -1,45 +1,20 @@
-import {
-  DesignDocument,
-  DesignDocumentBuilder,
-  EntityDefinition,
-  asEntityName,
-  createInitialDesignDocument,
-} from '@platform/common';
-import {
-  DesignAction,
-  DesignActionType,
-  DesignerState,
-} from './design.actions';
+import { DesignDocumentFactory, asEntityName } from '@platform/common';
+import type { EntityDefinition } from '@platform/common';
+import { DesignActionType } from './design.actions';
+import type { DesignAction, DesignerState } from './design.actions';
 
 /**
  * Initial state
  */
 export const initialDesignerState: DesignerState = {
-  document: createInitialDesignDocument(),
+  document: DesignDocumentFactory.createInitial(),
   selectedEntityName: null,
   selectedPropertyName: null,
   selectedRelationName: null,
+  selectedIndex: null,
   isDirty: false,
   lastSaved: null,
 };
-
-/**
- * Create a new empty design document
- */
-function createNewDocument(name: string, description: string): DesignDocument {
-  const builder = new DesignDocumentBuilder(name, description);
-
-  // Add standard property types
-  builder
-    .addPropertyType('string', 'Text string', 'StringAccessor')
-    .addPropertyType('email', 'Email address', 'EmailAccessor')
-    .addPropertyType('datetime', 'Date and time', 'DateTimeAccessor')
-    .addPropertyType('boolean', 'True or false', 'BooleanAccessor')
-    .addPropertyType('number', 'Numeric value', 'NumberAccessor')
-    .addPropertyType('json', 'JSON object', 'JsonAccessor');
-
-  return builder.build();
-}
 
 /**
  * Main reducer function
@@ -50,7 +25,7 @@ export function designReducer(
 ): DesignerState {
   switch (action.type) {
     case DesignActionType.NEW_DOCUMENT: {
-      const document = createNewDocument(
+      const document = DesignDocumentFactory.createWithDefaults(
         action.payload.name,
         action.payload.description
       );
@@ -154,6 +129,7 @@ export function designReducer(
         selectedEntityName: action.payload.name,
         selectedPropertyName: null,
         selectedRelationName: null,
+        selectedIndex: null,
       };
     }
 
@@ -162,6 +138,7 @@ export function designReducer(
         ...state,
         selectedPropertyName: action.payload.name,
         selectedRelationName: null,
+        selectedIndex: null,
       };
     }
 
@@ -170,6 +147,15 @@ export function designReducer(
         ...state,
         selectedRelationName: action.payload.name,
         selectedPropertyName: null,
+        selectedIndex: null,
+      };
+    }
+    case DesignActionType.SELECT_INDEX: {
+      return {
+        ...state,
+        selectedIndex: action.payload.index,
+        selectedPropertyName: null,
+        selectedRelationName: null,
       };
     }
 
@@ -230,7 +216,7 @@ export function designReducer(
       if (!entity) return state;
 
       const updatedProperties = entity.properties.filter(
-        (_, i) => i !== action.payload.propertyIndex
+        (prop, i) => i !== action.payload.propertyIndex
       );
 
       const updatedEntity = {
@@ -308,7 +294,7 @@ export function designReducer(
       if (!entity) return state;
 
       const updatedRelations = entity.relations.filter(
-        (_, i) => i !== action.payload.relationIndex
+        (rel, i) => i !== action.payload.relationIndex
       );
 
       const updatedEntity = {

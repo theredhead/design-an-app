@@ -18,10 +18,24 @@
         "assets": [
           {
             "glob": "**/*",
-            "input": "designer/public"
+            "input": "designer/public",
+            "output": "/"
           }
         ],
-        "styles": ["designer/src/styles.scss"]
+        "styles": ["designer/src/styles.scss"],
+        "scripts": [],
+        "allowedCommonJsDependencies": [
+          "mermaid",
+          "cytoscape-fcose",
+          "@braintree/sanitize-url",
+          "dayjs",
+          "dayjs/plugin/isoWeek",
+          "dayjs/plugin/customParseFormat",
+          "dayjs/plugin/advancedFormat",
+          "dayjs/plugin/duration",
+          "cytoscape-cose-bilkent",
+          "vscode-jsonrpc"
+        ]
       },
       "configurations": {
         "production": {
@@ -48,8 +62,10 @@
       "defaultConfiguration": "production"
     },
     "serve": {
-      "continuous": true,
       "executor": "@angular/build:dev-server",
+      "options": {
+        "buildTarget": "designer:build"
+      },
       "configurations": {
         "production": {
           "buildTarget": "designer:build:production"

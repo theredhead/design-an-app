@@ -1,0 +1,63 @@
+<mat-card>
+  <mat-card-header>
+    <mat-card-title>
+      <div class="header">
+        <span>Entities</span>
+      </div>
+    </mat-card-title>
+    <button mat-icon-button (click)="onAddEntity()" class="add-button">
+      <mat-icon>add</mat-icon>
+    </button>
+  </mat-card-header>
+
+  <mat-card-content>
+    @if (entities().length > 0) {
+    <mat-nav-list>
+      @for (entity of entities(); track entity.name) {
+      <mat-list-item
+        [class.selected]="selectedEntity()?.name === entity.name"
+        (click)="onSelectEntity(entity.name)"
+      >
+        <div matListItemTitle>
+          {{ entity.displayName || entity.name }}
+        </div>
+        @if (showAttributeBadges) {
+        <div matListItemLine>
+          <span class="entity-badges">
+            @if (entity.isSystemEntity) {
+            <span class="badge system">System</span>
+            } @if (entity.audit) {
+            <span class="badge">Audit</span>
+            } @if (entity.history) {
+            <span class="badge">History</span>
+            } @if (entity.softDelete) {
+            <span class="badge">Soft Delete</span>
+            } @if (entity.accessControl) {
+            <span class="badge">Access Control</span>
+            }
+          </span>
+        </div>
+        }
+        @if (!entity.isSystemEntity) {
+        <button
+          mat-icon-button
+          matListItemMeta
+          (click)="onDeleteEntity(entity.name, $event)"
+        >
+          <mat-icon>delete</mat-icon>
+        </button>
+        }
+      </mat-list-item>
+      }
+    </mat-nav-list>
+    } @if (entities().length === 0) {
+    <div class="empty-state">
+      <mat-icon>folder_open</mat-icon>
+      <p>No entities yet</p>
+      <button mat-raised-button color="primary" (click)="onAddEntity()">
+        Create First Entity
+      </button>
+    </div>
+    }
+  </mat-card-content>
+</mat-card>

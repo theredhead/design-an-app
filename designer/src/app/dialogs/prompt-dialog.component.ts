@@ -1,13 +1,11 @@
 import { Component, inject } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import {
   MAT_DIALOG_DATA,
   MatDialogModule,
   MatDialogRef,
 } from '@angular/material/dialog';
 import { MatButtonModule } from '@angular/material/button';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
-import { FormsModule } from '@angular/forms';
 
 export interface PromptDialogData {
   title: string;
@@ -21,23 +19,23 @@ export interface PromptDialogData {
 @Component({
   selector: 'app-prompt-dialog',
   standalone: true,
-  imports: [
-    MatDialogModule,
-    MatButtonModule,
-    MatFormFieldModule,
-    MatInputModule,
-    FormsModule,
-  ],
+  imports: [MatDialogModule, FormsModule, MatButtonModule],
   template: `
     <h2 mat-dialog-title>{{ data.title }}</h2>
     <mat-dialog-content>
       @if (data.message) {
       <p>{{ data.message }}</p>
       }
-      <mat-form-field style="width: 100%;">
-        <mat-label>{{ data.placeholder || 'Value' }}</mat-label>
-        <input matInput [(ngModel)]="value" (keyup.enter)="onConfirm()" />
-      </mat-form-field>
+      <label class="prompt-label" for="prompt-input">{{
+        data.placeholder || 'Value'
+      }}</label>
+      <input
+        id="prompt-input"
+        class="prompt-input"
+        [(ngModel)]="value"
+        (keyup.enter)="onConfirm()"
+        type="text"
+      />
     </mat-dialog-content>
     <mat-dialog-actions align="end">
       <button mat-button (click)="onCancel()">
@@ -48,9 +46,33 @@ export interface PromptDialogData {
       </button>
     </mat-dialog-actions>
   `,
+  styles: [
+    `
+      .prompt-label {
+        display: block;
+        font-weight: 500;
+        margin-bottom: 6px;
+      }
+
+      .prompt-input {
+        width: 100%;
+        padding: 10px 12px;
+        border: 1px solid #ccc;
+        border-radius: 4px;
+        font: inherit;
+        outline: none;
+      }
+
+      .prompt-input:focus {
+        border-color: #3f51b5;
+        box-shadow: 0 0 0 2px rgba(63, 81, 181, 0.15);
+      }
+    `,
+  ],
 })
 export class PromptDialogComponent {
-  dialogRef = inject(MatDialogRef<PromptDialogComponent>);
+  dialogRef =
+    inject<MatDialogRef<PromptDialogComponent, string | null>>(MatDialogRef);
   data = inject<PromptDialogData>(MAT_DIALOG_DATA);
   value = this.data.value || '';
 

@@ -1,0 +1,63 @@
+:host {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+}
+
+.schema-visual {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  width: 100%;
+  min-width: 0;
+}
+
+.toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1rem;
+  border-bottom: 1px solid #ddd;
+}
+
+.toolbar h2 {
+  margin: 0;
+}
+
+.actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.mermaid-container {
+  flex: 1;
+  overflow: auto;
+  padding: 1.5rem 2rem;
+  display: flex;
+  justify-content: flex-start;
+  align-items: flex-start;
+  width: 100%;
+  box-sizing: border-box;
+  background: #f7f8fb;
+  transition: background 0.2s ease;
+}
+
+.mermaid-container.dark {
+  background: #0f0f10;
+}
+
+.mermaid-content {
+  padding: 2rem;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  display: flex;
+}
+
+.mermaid-content svg {
+  width: 100% !important;
+  height: auto;
+  max-width: none;
+  flex: 1 1 auto;
+  display: block;
+}

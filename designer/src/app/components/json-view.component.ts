@@ -1,21 +1,14 @@
 import { Component, computed, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MatCardModule } from '@angular/material/card';
+import { DesignService } from '../services/design.service';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
-import { DesignService } from '../services/design.service';
 
 @Component({
   selector: 'app-json-view',
   standalone: true,
-  imports: [
-    CommonModule,
-    MatCardModule,
-    MatButtonModule,
-    MatIconModule,
-    MatSnackBarModule,
-  ],
+  imports: [CommonModule, MatCardModule, MatButtonModule, MatIconModule],
   template: `
     <div class="json-view">
       <div class="toolbar">
@@ -31,11 +24,11 @@ import { DesignService } from '../services/design.service';
           </button>
         </div>
       </div>
-      
+
       <div class="json-container">
         <pre class="json-content">{{ formattedJson() }}</pre>
       </div>
-      
+
       <div class="info-bar">
         <span>Entities: {{ entityCount() }}</span>
         <span>Property Types: {{ propertyTypeCount() }}</span>
@@ -43,86 +36,94 @@ import { DesignService } from '../services/design.service';
       </div>
     </div>
   `,
-  styles: [`
-    .json-view {
-      height: 100%;
-      display: flex;
-      flex-direction: column;
-      background: #f5f5f5;
-    }
+  styles: [
+    `
+      :host {
+        display: flex;
+        flex: 1;
+        min-width: 0;
+      }
 
-    .toolbar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 16px;
-      background: white;
-      border-bottom: 1px solid #ddd;
-    }
+      .json-view {
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+        min-width: 0;
+      }
 
-    .toolbar h2 {
-      margin: 0;
-      font-size: 20px;
-      font-weight: 500;
-    }
+      .toolbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 16px;
+        border-bottom: 1px solid #ddd;
+      }
 
-    .actions {
-      display: flex;
-      gap: 8px;
-    }
+      .toolbar h2 {
+        margin: 0;
+      }
 
-    .json-container {
-      flex: 1;
-      overflow: auto;
-      padding: 20px;
-    }
+      .actions {
+        display: flex;
+        gap: 8px;
+      }
 
-    .json-content {
-      background: #1e1e1e;
-      color: #d4d4d4;
-      padding: 20px;
-      border-radius: 4px;
-      font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', 'Consolas', monospace;
-      font-size: 13px;
-      line-height: 1.6;
-      margin: 0;
-      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-      overflow-x: auto;
-      white-space: pre;
-    }
+      .json-container {
+        flex: 1;
+        display: flex;
+        overflow: auto;
+        padding: 20px;
+        box-sizing: border-box;
+      }
 
-    .info-bar {
-      display: flex;
-      gap: 24px;
-      padding: 12px 16px;
-      background: white;
-      border-top: 1px solid #ddd;
-      font-size: 13px;
-      color: #666;
-    }
+      .json-content {
+        flex: 1;
+        width: 100%;
+        min-width: 0;
+        padding: 20px;
+        margin: 0;
+        overflow-x: auto;
+        white-space: pre;
+        box-sizing: border-box;
+      }
 
-    .info-bar span {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-    }
-  `],
+      .info-bar {
+        display: flex;
+        gap: 24px;
+        padding: 12px 16px;
+        border-top: 1px solid #ddd;
+      }
+
+      .info-bar span {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+      }
+    `,
+  ],
 })
 export class JsonViewComponent {
   // Services
   private designService = inject(DesignService);
-  private snackBar = inject(MatSnackBar);
+  /* layout only */
+  propertyTypeCount = computed(() => {
+    return this.designService.document().propertyTypes.size;
+  });
 
   formattedJson = computed(() => {
-    return this.designService.exportDocument();
+    const doc = this.designService.getCurrentDocument();
+    // Convert Maps to plain objects for JSON view
+    const serializable = {
+      ...doc,
+      entities: Object.fromEntries(doc.entities),
+      propertyTypes: Object.fromEntries(doc.propertyTypes),
+    };
+    return JSON.stringify(serializable, null, 2);
   });
 
   entityCount = computed(() => {
-    return this.designService.document().entities.size;
-  });
-
-  propertyTypeCount = computed(() => {
-    return this.designService.document().propertyTypes.size;
+    return Array.from(this.designService.document().entities.values()).length;
   });
 
   jsonSize = computed(() => {
@@ -135,13 +136,9 @@ export class JsonViewComponent {
   async copyToClipboard(): Promise<void> {
     try {
       await navigator.clipboard.writeText(this.formattedJson());
-      this.snackBar.open('JSON copied to clipboard', 'Close', {
-        duration: 2000,
-      });
+      // Optionally, show a simple alert or do nothing
     } catch {
-      this.snackBar.open('Failed to copy to clipboard', 'Close', {
-        duration: 3000,
-      });
+      // Optionally, show a simple alert or do nothing
     }
   }
 
@@ -155,9 +152,6 @@ export class JsonViewComponent {
     a.download = `${doc.name.replace(/[^a-z0-9]/gi, '-')}.json`;
     a.click();
     URL.revokeObjectURL(url);
-    
-    this.snackBar.open('JSON file downloaded', 'Close', {
-      duration: 2000,
-    });
+    // Optionally, show a simple alert or do nothing
   }
 }

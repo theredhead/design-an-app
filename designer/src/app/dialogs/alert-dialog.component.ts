@@ -1,4 +1,4 @@
-import { Component, Inject } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import {
   MAT_DIALOG_DATA,
   MatDialogModule,
@@ -29,10 +29,8 @@ export interface AlertDialogData {
   `,
 })
 export class AlertDialogComponent {
-  constructor(
-    public dialogRef: MatDialogRef<AlertDialogComponent>,
-    @Inject(MAT_DIALOG_DATA) public data: AlertDialogData
-  ) {}
+  public dialogRef = inject(MatDialogRef<AlertDialogComponent>);
+  public data = inject<AlertDialogData>(MAT_DIALOG_DATA);
 
   onClose(): void {
     this.dialogRef.close();

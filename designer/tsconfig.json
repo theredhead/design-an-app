@@ -8,16 +8,19 @@
     "noFallthroughCasesInSwitch": true,
     "target": "es2022",
     "moduleResolution": "bundler",
-    "isolatedModules": true,
-    "emitDecoratorMetadata": false,
-    "module": "preserve"
+    "module": "es2022",
+    "verbatimModuleSyntax": false,
+    "importsNotUsedAsValues": "remove",
+    "isolatedModules": false,
+    "emitDecoratorMetadata": false
   },
   "angularCompilerOptions": {
     "enableI18nLegacyMessageIdFormat": false,
     "strictInjectionParameters": true,
     "strictInputAccessModifiers": true,
     "typeCheckHostBindings": true,
-    "strictTemplates": true
+    "strictTemplates": true,
+    "useHostForImportGeneration": false
   },
   "files": [],
   "include": [],

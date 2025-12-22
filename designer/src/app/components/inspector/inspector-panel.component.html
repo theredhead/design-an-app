@@ -1,0 +1,64 @@
+<mat-card class="inspector-panel" [class.active]="selection()?.type !== 'document'">
+  <mat-card-header>
+    <span class="spacer"></span>
+    <button
+      mat-icon-button
+      class="close-btn"
+      (click)="onClose()"
+      title="Close Inspector"
+    >
+      <mat-icon>close</mat-icon>
+    </button>
+  </mat-card-header>
+  <mat-card-content>
+    <ng-container *ngIf="entitySelection as sel">
+      <app-entity-inspector
+        [selection]="sel"
+        [entities]="entities()"
+        [readOnly]="isSystemSelection"
+        (save)="onSave()"
+        (deselect)="onDeselect()"
+      ></app-entity-inspector>
+    </ng-container>
+
+    <ng-container *ngIf="propertySelection as sel">
+      <app-property-inspector
+        [selection]="sel"
+        [propertyTypeNames]="propertyTypeNames()"
+        [propertyTypeArgs]="propertyTypeArgs"
+        [propertyTypeArgsKeys]="propertyTypeArgsKeys"
+        [propertyArgs]="propertyArgs"
+        [readOnly]="isSystemSelection"
+        (inputChange)="onPropertyInputChange($event)"
+        (accessorArgsChange)="onPropertyAccessorArgsChange()"
+        (addEnumValueEvent)="onPropertyAddEnumValue($event)"
+        (save)="onSave()"
+        (deselect)="onDeselect()"
+      ></app-property-inspector>
+    </ng-container>
+
+    <ng-container *ngIf="relationSelection as sel">
+      <app-relation-inspector
+        [selection]="sel"
+        [entities]="entities()"
+        [readOnly]="isSystemSelection"
+        (save)="onSave()"
+        (deselect)="onDeselect()"
+      ></app-relation-inspector>
+    </ng-container>
+
+    <ng-container *ngIf="indexSelection as sel">
+      <app-index-inspector
+        [selection]="sel"
+        [propertyOptions]="indexPropertyOptions"
+        [readOnly]="isSystemSelection"
+        (save)="onSave()"
+        (deselect)="onDeselect()"
+      ></app-index-inspector>
+    </ng-container>
+
+    <ng-container *ngIf="documentSelection as sel">
+      <app-document-inspector [selection]="sel"></app-document-inspector>
+    </ng-container>
+  </mat-card-content>
+</mat-card>

@@ -1,0 +1,49 @@
+<ng-container *ngIf="selection() as sel; else empty">
+  <ng-container *ngIf="sel.data as doc">
+	<h2>Document</h2>
+
+	<mat-form-field appearance="outline" class="w-100">
+		<mat-label>Name</mat-label>
+		<input matInput [(ngModel)]="doc.name" (ngModelChange)="onNameChange($event)" />
+	</mat-form-field>
+
+	<mat-form-field appearance="outline" class="w-100">
+		<mat-label>Description</mat-label>
+		<textarea
+			matInput
+			rows="3"
+			[(ngModel)]="doc.description"
+			(ngModelChange)="onChange()"
+		></textarea>
+	</mat-form-field>
+
+	<mat-form-field appearance="outline" class="w-100">
+		<mat-label>Version</mat-label>
+		<input matInput [(ngModel)]="doc.version" (ngModelChange)="onChange()" />
+	</mat-form-field>
+
+	<mat-form-field appearance="outline" class="w-100">
+		<mat-label>Row Identity Name</mat-label>
+		<input
+			matInput
+			[(ngModel)]="doc.rowIdentityName"
+			(ngModelChange)="onChange()"
+		/>
+	</mat-form-field>
+
+ 	<mat-form-field appearance="outline" class="w-100">
+		<mat-label>Row Identity Type</mat-label>
+		<mat-select
+			[(ngModel)]="doc.rowIdentityType"
+			(selectionChange)="onChange()"
+		>
+			<mat-option value="uuid">UUID</mat-option>
+			<mat-option value="uint64">Unsigned Int64</mat-option>
+		</mat-select>
+	</mat-form-field>
+  </ng-container>
+</ng-container>
+
+<ng-template #empty>
+	<div class="inspector-empty">No document selected.</div>
+</ng-template>

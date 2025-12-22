@@ -5,6 +5,8 @@ export interface EntityIndexDefinition {
   name: string;
   properties: string[];
   sortOrder: 'asc' | 'desc';
+  unique?: boolean;
+  clustered?: boolean;
 }
 /*
 
@@ -48,43 +50,34 @@ export type IDataReader = object;
 export type IDataWriter = object;
 
 // Naming convention types
-export type NamingConvention = 'PascalCase' | 'camelCase' | 'snake_case';
+export type NamingConvention = 'kebab-case';
 
 // Naming utility functions
+/**
+ * Normalize a display name into a URL-safe kebab-case slug.
+ * All callers share this unified behavior; legacy convention parameter is ignored.
+ */
 export function normalizeName(
   displayName: string,
-  convention: NamingConvention
+  _convention: NamingConvention = 'kebab-case'
 ): string {
-  // Remove special characters and split into words
-  const words = displayName
-    .replace(/[^a-zA-Z0-9\s]/g, '')
-    .split(/\s+/)
-    .filter((w) => w.length > 0);
+  void _convention;
+  if (!displayName) return '';
 
-  if (words.length === 0) return '';
+  // Strip accents, replace non-alphanumerics with hyphens, collapse duplicates
+  const ascii = displayName
+    .normalize('NFKD')
+    .replace(/[^\p{L}\p{N}\s_-]/gu, '')
+    .replace(/\p{M}/gu, '');
 
-  switch (convention) {
-    case 'PascalCase':
-      return words
-        .map(
-          (word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase()
-        )
-        .join('');
-    case 'camelCase':
-      return (
-        words[0].toLowerCase() +
-        words
-          .slice(1)
-          .map(
-            (word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase()
-          )
-          .join('')
-      );
-    case 'snake_case':
-      return words.map((word) => word.toLowerCase()).join('_');
-    default:
-      return words.join('');
-  }
+  return ascii
+    .trim()
+    .replace(/[_\s]+/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/[^a-zA-Z0-9-]/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .toLowerCase();
 }
 
 // Branded types for type-safe dictionary keys
@@ -123,9 +116,9 @@ export class DesignDocument {
   public rowIdentityType: 'uuid' | 'uint64' = 'uuid'; // default primary key type for all entities
 
   // Naming conventions for different levels
-  public entityNamingConvention: NamingConvention = 'PascalCase';
-  public propertyNamingConvention: NamingConvention = 'camelCase';
-  public relationNamingConvention: NamingConvention = 'camelCase';
+  public entityNamingConvention: NamingConvention = 'kebab-case';
+  public propertyNamingConvention: NamingConvention = 'kebab-case';
+  public relationNamingConvention: NamingConvention = 'kebab-case';
 
   public propertyTypes: Map<PropertyTypeName, PropertyTypeDefinition> =
     new Map();
@@ -168,6 +161,11 @@ export class PropertyDefinition {
   public isNullable = false;
   public isUnique = false; // determine if this property has a unique constraint;
   public validators: PropertyValidator[] = []; // optional list of validators for this property;
+  public enumValues?: string[]; // optional enum values for enumerable property types
+  /**
+   * Optional key/value arguments for the property accessor class, overriding the type-level defaults.
+   */
+  public accessorClassArguments?: { [key: string]: string | number };
 }
 
 /**
@@ -183,6 +181,7 @@ export class RelationDefinition {
     | 'one-to-many'
     | 'many-to-one'
     | 'many-to-many' = 'one-to-one';
+  public isRequired = false; // whether the relation is required (non-nullable foreign key)
   public foreignKeyProperties: PropertyName[] = []; // list of property names in this entity that form the foreign key;
   public reverseRelationName?: string = ''; // name of the relation in the target entity that points back to this entity;
   public reverseRelationDisplayName?: string = ''; // display name for the reverse relation
@@ -239,9 +238,9 @@ export class Channel {
  * Each member has a personal group (auto-created) for individual permissions.
  * Backend checks: user can read record if ANY ACL entry matches any of user's groups with 'read' permission.
  * Security check: WHERE groupId IN (user's group IDs) - single simple query.
- * Stored in database as RecordACL entity.
+ * Stored in database as AccessControl entity.
  */
-export class RecordACL {
+export class AccessControl {
   public _rowId = '';
   public entityName = ''; // which entity type this ACL applies to
   public recordId = ''; // which specific record
@@ -304,7 +303,7 @@ export class DesignDocumentBuilder {
 
   /**
    * Sets the naming convention for entities.
-   * @param convention - The naming convention to use ('PascalCase' | 'camelCase' | 'snake_case')
+   * @param convention - The naming convention to use ('kebab-case')
    * @returns The builder instance for method chaining
    */
   public setEntityNamingConvention(convention: NamingConvention): this {
@@ -314,7 +313,7 @@ export class DesignDocumentBuilder {
 
   /**
    * Sets the naming convention for properties.
-   * @param convention - The naming convention to use ('PascalCase' | 'camelCase' | 'snake_case')
+   * @param convention - The naming convention to use ('kebab-case')
    * @returns The builder instance for method chaining
    */
   public setPropertyNamingConvention(convention: NamingConvention): this {
@@ -324,7 +323,7 @@ export class DesignDocumentBuilder {
 
   /**
    * Sets the naming convention for relations.
-   * @param convention - The naming convention to use ('PascalCase' | 'camelCase' | 'snake_case')
+   * @param convention - The naming convention to use ('kebab-case')
    * @returns The builder instance for method chaining
    */
   public setRelationNamingConvention(convention: NamingConvention): this {
@@ -342,13 +341,15 @@ export class DesignDocumentBuilder {
   public addPropertyType(
     name: string,
     description: string,
-    accessorClass: string
+    accessorClass: string,
+    accessorClassArguments: { [key: string]: string | number } = {}
   ): this {
     const typeName = asPropertyTypeName(name);
     this.doc.propertyTypes.set(typeName, {
       name: typeName,
       description,
       accessorClass,
+      accessorClassArguments,
     } as PropertyTypeDefinition);
     return this;
   }
@@ -536,7 +537,9 @@ export function createInitialDesignDocument(): DesignDocument {
   // Define common property types
   builder
     // Text types
-    .addPropertyType('string', 'Text string', 'StringAccessor')
+    .addPropertyType('string', 'Text string', 'StringAccessor', {
+      ['maxLength']: 255,
+    })
     .addPropertyType('text', 'Long text', 'TextAccessor')
     .addPropertyType(
       'textWithMarkup',
@@ -550,8 +553,20 @@ export function createInitialDesignDocument(): DesignDocument {
     .addPropertyType('datetime', 'Date and time', 'DateTimeAccessor')
     .addPropertyType('timestamp', 'Timestamp', 'TimestampAccessor')
 
+    // Decimal type
+    .addPropertyType(
+      'decimal',
+      'Number with fixed precision',
+      'NumberAccessor',
+      {
+        ['scale']: '18',
+        ['precision']: '2',
+      }
+    )
     // Numeric type (uses accessorClassArguments to specify byte/int/long/decimal/etc.)
-    .addPropertyType('number', 'Number', 'NumberAccessor')
+    .addPropertyType('integer', 'Integer number', 'NumberAccessor', {
+      ['bits']: 64,
+    })
 
     // Boolean
     .addPropertyType('boolean', 'True or false value', 'BooleanAccessor')
@@ -574,6 +589,7 @@ export function createInitialDesignDocument(): DesignDocument {
     description: 'Platform member validated against Keycloak',
     isSystemEntity: true,
     audit: true,
+    history: true,
     softDelete: true,
     toStringFormat: '{firstName} {lastName} ({email})',
   });
@@ -638,6 +654,7 @@ export function createInitialDesignDocument(): DesignDocument {
     description: 'Group of members for organizing access control',
     isSystemEntity: true,
     audit: true,
+    history: true,
     softDelete: true,
     toStringFormat: '{name}',
   });
@@ -718,9 +735,9 @@ export function createInitialDesignDocument(): DesignDocument {
       isNullable: true,
     });
 
-  // Create RecordACL entity
-  builder.addEntity('Record ACL', {
-    name: 'RecordACL',
+  // Create AccessControl entity
+  builder.addEntity('AccessControl', {
+    name: 'AccessControl',
     description:
       'Access control list for granting permissions to groups on specific records',
     isSystemEntity: true,
@@ -729,71 +746,71 @@ export function createInitialDesignDocument(): DesignDocument {
   });
 
   builder
-    .addProperty('RecordACL', 'Entity Name', {
+    .addProperty('AccessControl', 'Entity Name', {
       name: 'entityName',
       helpText: 'The entity type this ACL applies to',
       description: 'Name of the entity type (e.g., "Post", "Document")',
       type: 'string',
       isNullable: false,
     })
-    .addProperty('RecordACL', 'Record ID', {
+    .addProperty('AccessControl', 'Record ID', {
       name: 'recordId',
       helpText: 'The specific record this ACL applies to',
       description: 'ID of the specific record being protected',
       type: 'string',
       isNullable: false,
     })
-    .addProperty('RecordACL', 'Channel ID', {
+    .addProperty('AccessControl', 'Channel ID', {
       name: 'channelId',
       helpText: 'Optional channel scope',
       description: 'If set, permission only applies within this channel',
       type: 'string',
       isNullable: true,
     })
-    .addProperty('RecordACL', 'Group ID', {
+    .addProperty('AccessControl', 'Group ID', {
       name: 'groupId',
       helpText: 'The group receiving this permission',
       description: 'Group ID (includes personal member groups)',
       type: 'string',
       isNullable: false,
     })
-    .addProperty('RecordACL', 'Permission', {
+    .addProperty('AccessControl', 'Permission', {
       name: 'permission',
       helpText: 'The type of permission granted',
       description: 'One of: read, write, delete, admin',
       type: 'string',
       isNullable: false,
     })
-    .addProperty('RecordACL', 'Granted At', {
+    .addProperty('AccessControl', 'Granted At', {
       name: 'grantedAt',
       helpText: 'When this permission was granted',
       description: 'Timestamp of permission grant',
       type: 'datetime',
       isNullable: false,
     })
-    .addProperty('RecordACL', 'Granted By', {
+    .addProperty('AccessControl', 'Granted By', {
       name: 'grantedBy',
       helpText: 'Who granted this permission',
       description: 'Member ID who granted the permission',
       type: 'string',
       isNullable: false,
     })
-    .addRelation('RecordACL', 'Group', {
+    .addRelation('AccessControl', 'Group', {
       name: 'group',
       description: 'The group receiving the permission',
       targetEntity: 'Group',
       relationType: 'many-to-one',
       foreignKeyProperties: ['groupId'],
-      reverseRelationName: 'recordACLs',
+      reverseRelationName: 'AccessControls',
       reverseRelationDisplayName: 'Record ACLs',
     })
-    .addRelation('RecordACL', 'Channel', {
+    .addRelation('AccessControl', 'Channel', {
       name: 'channel',
       description: 'Optional channel scope',
       targetEntity: 'Channel',
       relationType: 'many-to-one',
       foreignKeyProperties: ['channelId'],
-      reverseRelationName: 'recordACLs',
+      reverseRelationName: 'AccessControls',
       reverseRelationDisplayName: 'Record ACLs',
     });
 

@@ -1,0 +1,72 @@
+<ng-container *ngIf="selection as sel">
+  <h2>Property: {{ sel.data.displayName || sel.data.name }}</h2>
+
+  <mat-form-field appearance="outline" class="w-100">
+    <mat-label>Display Name</mat-label>
+    <input
+      matInput
+      [disabled]="readOnly"
+      [ngModel]="sel.data.displayName"
+      (ngModelChange)="onInputChange('displayName', $event)"
+      (blur)="onSave()"
+    />
+  </mat-form-field>
+
+  <mat-form-field appearance="outline" class="w-100">
+    <mat-label>Type</mat-label>
+    <mat-select [disabled]="readOnly" [ngModel]="sel.data.type" (ngModelChange)="onInputChange('type', $event)">
+      <mat-option *ngFor="let type of propertyTypeNames" [value]="type">
+        {{ type }}
+      </mat-option>
+    </mat-select>
+  </mat-form-field>
+
+  <!-- Accessor Class Arguments Table -->
+  <ng-container *ngIf="propertyTypeArgs">
+    <div class="accessor-args-table">
+      <h3>Accessor Arguments</h3>
+      <table class="mat-elevation-z1">
+        <thead>
+          <tr><th>Key</th><th>Value</th></tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let arg of propertyTypeArgsKeys">
+            <td>{{ arg }}</td>
+            <td>
+              <input
+                matInput
+                [disabled]="readOnly"
+                [(ngModel)]="propertyArgs[arg]"
+                (blur)="onAccessorArgsChange()"
+              />
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </ng-container>
+
+  <mat-form-field appearance="outline" class="w-100">
+    <mat-label>Description</mat-label>
+    <textarea
+      matInput
+      [disabled]="readOnly"
+      [ngModel]="sel.data.description"
+      (ngModelChange)="onInputChange('description', $event)"
+      (blur)="onSave()"
+    ></textarea>
+  </mat-form-field>
+
+  <div class="toggle-grid">
+    <div class="toggle-row">
+      <mat-checkbox [disabled]="readOnly" [ngModel]="sel.data.isNullable" (ngModelChange)="onInputChange('isNullable', $event)">
+        Nullable
+      </mat-checkbox>
+    </div>
+    <div class="toggle-row">
+      <mat-checkbox [disabled]="readOnly" [ngModel]="sel.data.isUnique" (ngModelChange)="onInputChange('isUnique', $event)">
+        Unique
+      </mat-checkbox>
+    </div>
+  </div>
+</ng-container>

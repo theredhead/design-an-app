@@ -1,0 +1,113 @@
+<div class="transformations-page">
+  <div class="pane">
+    <mat-card class="mat-elevation-z4">
+      <mat-card-title>Transformations</mat-card-title>
+      <mat-card-subtitle>
+        Select targets to run. Only MariaDB is wired for now.
+      </mat-card-subtitle>
+      <mat-card-content class="list-pane">
+        <div class="group" *ngFor="let group of groupedTransformations">
+          <div class="group-title">{{ group.label }}</div>
+          <div class="item" *ngFor="let t of group.items">
+            <mat-checkbox
+              [checked]="t.selected"
+              (change)="toggle(t)"
+              [disabled]="!t.enabled || isRunning"
+            >
+              {{ t.name }}
+            </mat-checkbox>
+            <div class="meta">{{ t.target }}</div>
+          </div>
+        </div>
+      </mat-card-content>
+      <mat-card-actions>
+        <button
+          mat-raised-button
+          color="primary"
+          (click)="runSelected()"
+          [disabled]="isRunning || !hasRunnableSelection"
+        >
+          <mat-icon>{{ isRunning ? 'hourglass_top' : 'play_arrow' }}</mat-icon>
+          {{ isRunning ? 'Running…' : 'Run Selected' }}
+        </button>
+      </mat-card-actions>
+    </mat-card>
+  </div>
+
+  <div class="pane">
+    <mat-card class="mat-elevation-z4">
+      <mat-card-title>Generated Outputs</mat-card-title>
+      <mat-card-content class="outputs-pane">
+        <div class="outputs-header">
+          <span class="muted">{{ outputs.length }} file(s)</span>
+          <button
+            mat-stroked-button
+            (click)="downloadAll()"
+            [disabled]="outputs.length === 0 || isRunning"
+          >
+            <mat-icon>archive</mat-icon>
+            Download All
+          </button>
+        </div>
+
+        <div class="running" *ngIf="isRunning">
+          <mat-progress-bar mode="indeterminate" color="accent" />
+          <span class="muted small">
+            {{ runningStatus || 'Running transformations…' }}
+          </span>
+        </div>
+
+        <div class="outputs-list">
+          <div *ngIf="outputs.length === 0" class="muted">
+            No outputs yet.
+          </div>
+          <div
+            class="output"
+            *ngFor="let out of outputs"
+            [class.selected]="out === selectedOutput"
+            (click)="openPreview(out)"
+            (keyup.enter)="openPreview(out)"
+            (keyup.space)="openPreview(out); $event.preventDefault()"
+            tabindex="0"
+            role="button"
+          >
+            <div class="output-row">
+              <div>
+                <div class="output-title">{{ out.name }}</div>
+                <div class="output-meta">
+                  {{ out.target }} •
+                  {{ out.timestamp | date : 'shortTime' }}
+                </div>
+              </div>
+              <button
+                mat-icon-button
+                (click)="download(out); $event.stopPropagation()"
+              >
+                <mat-icon>download</mat-icon>
+              </button>
+            </div>
+          </div>
+        </div>
+      </mat-card-content>
+    </mat-card>
+  </div>
+
+  <ng-template #previewDialog let-data>
+    <h2 mat-dialog-title>{{ data.name }}</h2>
+    <mat-dialog-content class="dialog-content">
+      <div class="output-meta">{{ data.target }}</div>
+      <pre class="dialog-pre">
+        <code [innerHTML]="highlight(data)"></code>
+      </pre>
+    </mat-dialog-content>
+    <mat-dialog-actions align="end">
+      <button mat-stroked-button (click)="download(data)">
+        <mat-icon>download</mat-icon>
+        Download
+      </button>
+      <button mat-raised-button color="primary" mat-dialog-close>
+        Close
+      </button>
+    </mat-dialog-actions>
+  </ng-template>
+</div>

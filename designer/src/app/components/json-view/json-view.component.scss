@@ -1,0 +1,62 @@
+:host {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+}
+
+.json-view {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+}
+
+.toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px;
+  border-bottom: 1px solid #ddd;
+}
+
+.toolbar h2 {
+  margin: 0;
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+}
+
+.json-container {
+  flex: 1;
+  display: flex;
+  overflow: auto;
+  padding: 20px;
+  box-sizing: border-box;
+}
+
+.json-content {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  padding: 20px;
+  margin: 0;
+  overflow-x: auto;
+  white-space: pre;
+  box-sizing: border-box;
+}
+
+.info-bar {
+  display: flex;
+  gap: 24px;
+  padding: 12px 16px;
+  border-top: 1px solid #ddd;
+}
+
+.info-bar span {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}

@@ -1,0 +1,67 @@
+<mat-card class="section-card mat-elevation-z8">
+  <mat-card-title-group>
+    <mat-card-title>Properties</mat-card-title>
+    @if (!entity().isSystemEntity) {
+    <button
+      mat-raised-button
+      color="primary"
+      (click)="onAddProperty()"
+      class="align-end"
+    >
+      <mat-icon>add</mat-icon> Add Property
+    </button>
+    }
+  </mat-card-title-group>
+  <mat-card-content>
+    @if (entity().properties.length > 0) {
+    <table mat-table [dataSource]="entity().properties">
+      <ng-container matColumnDef="name">
+        <th mat-header-cell *matHeaderCellDef>Name</th>
+        <td mat-cell *matCellDef="let prop">
+          {{ prop.displayName || prop.name }}
+        </td>
+      </ng-container>
+      <ng-container matColumnDef="type">
+        <th mat-header-cell *matHeaderCellDef>Type</th>
+        <td mat-cell *matCellDef="let prop">{{ prop.type }}</td>
+      </ng-container>
+      <ng-container matColumnDef="nullable">
+        <th mat-header-cell *matHeaderCellDef>Nullable</th>
+        <td mat-cell *matCellDef="let prop">
+          @if (prop.isNullable) {
+          <mat-icon>check</mat-icon>
+          }
+        </td>
+      </ng-container>
+      <ng-container matColumnDef="unique">
+        <th mat-header-cell *matHeaderCellDef>Unique</th>
+        <td mat-cell *matCellDef="let prop">
+          @if (prop.isUnique) {
+          <mat-icon>check</mat-icon>
+          }
+        </td>
+      </ng-container>
+      @if (!entity().isSystemEntity) {
+      <ng-container matColumnDef="actions">
+        <th mat-header-cell *matHeaderCellDef>Actions</th>
+        <td mat-cell *matCellDef="let prop; let i = index">
+          <button mat-icon-button (click)="onDeleteProperty(i)">
+            <mat-icon>delete</mat-icon>
+          </button>
+        </td>
+      </ng-container>
+      }
+      <tr mat-header-row *matHeaderRowDef="propertyColumns"></tr>
+      <tr
+        mat-row
+        *matRowDef="let row; columns: propertyColumns; let i = index"
+        (click)="onSelectProperty(row)"
+        [class.selected]="isSelected(row)"
+        class="clickable-row"
+      ></tr>
+    </table>
+    } @else {
+    <div class="empty">No properties defined yet</div>
+    }
+  </mat-card-content>
+</mat-card>

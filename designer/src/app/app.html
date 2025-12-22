@@ -22,23 +22,15 @@
   <mat-tab-group class="tabs" [selectedIndex]="currentTabIndex" (selectedIndexChange)="onTabChange($event)">
     <mat-tab label="Entity Editor"></mat-tab>
     <mat-tab label="Visual Schema"></mat-tab>
+    <mat-tab label="Transformations"></mat-tab>
     <mat-tab label="JSON View"></mat-tab>
   </mat-tab-group>
 
   <div class="tab-content">
-    @if (currentRoute === 'editor') {
-      <div class="entity-editor-layout">
-        <app-entity-list 
-          (entitySelected)="onEntitySelected($event)">
-        </app-entity-list>
-        <app-entity-editor></app-entity-editor>
+    <div class="router-shell">
+      <div class="router-host">
+        <router-outlet></router-outlet>
       </div>
-    }
-    @else if (currentRoute === 'schema') {
-      <app-schema-visual></app-schema-visual>
-    }
-    @else if (currentRoute === 'json') {
-      <app-json-view></app-json-view>
-    }
+    </div>
   </div>
 </div>

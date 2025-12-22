@@ -1,10 +1,10 @@
 import { SchemaTransformer } from './transform-utils';
-import { createInitialDesignDocument } from './design-document';
+import { DesignDocumentFactory } from './design-document.factory';
 
 describe('SchemaTransformer', () => {
   describe('generateSchema', () => {
     it('should generate PostgreSQL schema', () => {
-      const doc = createInitialDesignDocument();
+      const doc = DesignDocumentFactory.createInitial();
       const transformer = new SchemaTransformer('postgresql');
       const schema = transformer.generateSchema(doc);
 
@@ -13,7 +13,7 @@ describe('SchemaTransformer', () => {
     });
 
     it('should generate MySQL schema', () => {
-      const doc = createInitialDesignDocument();
+      const doc = DesignDocumentFactory.createInitial();
       const transformer = new SchemaTransformer('mysql');
       const schema = transformer.generateSchema(doc);
 
@@ -22,7 +22,7 @@ describe('SchemaTransformer', () => {
     });
 
     it('should include primary key column', () => {
-      const doc = createInitialDesignDocument();
+      const doc = DesignDocumentFactory.createInitial();
       const transformer = new SchemaTransformer('postgresql');
       const schema = transformer.generateSchema(doc);
 
@@ -30,7 +30,7 @@ describe('SchemaTransformer', () => {
     });
 
     it('should include audit columns when entity has audit flag', () => {
-      const doc = createInitialDesignDocument();
+      const doc = DesignDocumentFactory.createInitial();
       const transformer = new SchemaTransformer('postgresql');
       const schema = transformer.generateSchema(doc);
 
@@ -40,7 +40,7 @@ describe('SchemaTransformer', () => {
     });
 
     it('should include soft delete columns when entity has softDelete flag', () => {
-      const doc = createInitialDesignDocument();
+      const doc = DesignDocumentFactory.createInitial();
       const transformer = new SchemaTransformer('postgresql');
       const schema = transformer.generateSchema(doc);
 

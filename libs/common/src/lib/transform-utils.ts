@@ -2,7 +2,6 @@ import {
   DesignDocument,
   EntityDefinition,
   PropertyDefinition,
-  RelationDefinition,
 } from './design-document';
 
 /**
@@ -76,7 +75,7 @@ export class SchemaTransformer {
   public generateSchema(doc: DesignDocument): string {
     const statements: string[] = [];
 
-    for (const [entityName, entity] of doc.entities) {
+    for (const [, entity] of doc.entities) {
       statements.push(this.generateTableStatement(doc, entity));
     }
 
@@ -170,9 +169,11 @@ export class SchemaTransformer {
    * Generates migration scripts for schema updates
    */
   public generateMigration(
-    oldDoc: DesignDocument,
-    newDoc: DesignDocument
+    _oldDoc: DesignDocument,
+    _newDoc: DesignDocument
   ): string {
+    void _oldDoc;
+    void _newDoc;
     // This would compare old and new schemas and generate ALTER TABLE statements
     // For now, just returns a placeholder
     return '-- Migration script placeholder';

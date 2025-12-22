@@ -1,15 +1,19 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  background: var(--mdc-theme-surface, #121212);
+}
+
 .spacer {
   flex: 1 1 auto;
 }
 
 .container {
-  position: absolute;
-  top: 64px;
-  bottom: 0;
-  left: 0;
-  right: 0;
   display: flex;
   flex-direction: column;
+  flex: 1;
+  min-height: 0;
 }
 
 .tabs {
@@ -18,29 +22,20 @@
 
 .tab-content {
   flex: 1;
-  overflow: auto;
-  height: 100%;
+  display: flex;
+  min-height: 0;
 }
 
-.entity-editor-layout {
+.router-shell {
+  flex: 1;
   display: flex;
-  height: 100%;
-  overflow: hidden;
+  min-height: 0;
+}
 
-  app-entity-list {
-    width: 300px;
-    flex-shrink: 0;
-    border-right: 1px solid #ddd;
-    height: 100%;
-    overflow: hidden;
-  }
-
-  app-entity-editor {
-    flex: 1;
-    min-width: 0;
-    height: 100%;
-    overflow: hidden;
-  }
+.router-host {
+  flex: 1;
+  display: flex;
+  min-height: 0;
 }
 
 mat-toolbar button {

@@ -1,27 +1,24 @@
-import { Component, inject, Signal, OnInit, effect } from '@angular/core';
-import { Router, NavigationEnd } from '@angular/router';
-import { DesignService } from './services/design.service';
+import { CommonModule } from '@angular/common';
+import { Component, inject } from '@angular/core';
+import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
+import { MatDialog } from '@angular/material/dialog';
+import { MatTabsModule } from '@angular/material/tabs';
+import { MatToolbarModule } from '@angular/material/toolbar';
 import { firstValueFrom } from 'rxjs';
 import { filter } from 'rxjs/operators';
-import { MatDialog } from '@angular/material/dialog';
-import { EntityDefinition } from '@platform/common';
-import { AlertDialogComponent } from './dialogs/alert-dialog.component';
-import { ConfirmDialogComponent } from './dialogs/confirm-dialog.component';
-import { PromptDialogComponent } from './dialogs/prompt-dialog.component';
-import {
-  DocumentPickerDialogComponent,
-  DocumentPickerResult,
-} from './dialogs/document-picker-dialog.component';
-
-import { CommonModule } from '@angular/common';
-import { MatToolbarModule } from '@angular/material/toolbar';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { MatTabsModule } from '@angular/material/tabs';
-import { EntityListComponent } from './components/entity-list.component';
-import { EntityEditorComponent } from './components/entity-editor.component';
-import { SchemaVisualComponent } from './components/schema-visual.component';
-import { JsonViewComponent } from './components/json-view.component';
+import { AlertDialogComponent } from './dialogs/alert-dialog.component';
+import { ConfirmDialogComponent } from './dialogs/confirm-dialog.component';
+import {
+  PromptDialogComponent,
+  type PromptDialogData,
+} from './dialogs/prompt-dialog.component';
+import {
+  DocumentPickerDialogComponent,
+  type DocumentPickerResult,
+} from './dialogs/document-picker-dialog/document-picker-dialog.component';
+import { DesignService } from './services/design.service';
 
 @Component({
   selector: 'app-root',
@@ -29,151 +26,128 @@ import { JsonViewComponent } from './components/json-view.component';
   templateUrl: './app.html',
   styleUrl: './app.scss',
   imports: [
+    RouterOutlet,
     CommonModule,
     MatToolbarModule,
+    MatTabsModule,
     MatButtonModule,
     MatIconModule,
-    MatTabsModule,
-    EntityListComponent,
-    EntityEditorComponent,
-    SchemaVisualComponent,
-    JsonViewComponent,
   ],
 })
-export class App implements OnInit {
+export class App {
   protected title = 'Platform Designer';
   currentTabIndex = 0;
-  currentRoute = 'editor';
 
   // Services
-  protected designService = inject(DesignService);
-  private dialog = inject(MatDialog);
-  private router = inject(Router);
-
-  // Expose signals
-  selectedEntity: Signal<EntityDefinition | null> =
-    this.designService.selectedEntity;
-  selectedPropertyName: Signal<string | null> =
-    this.designService.selectedPropertyName;
-  selectedRelationName: Signal<string | null> =
-    this.designService.selectedRelationName;
+  protected designService: DesignService = inject(DesignService);
+  private dialog: MatDialog = inject(MatDialog);
+  private router: Router = inject(Router);
 
   constructor() {
-    // Update URL when entity, property, or relation selection changes
-    effect(() => {
-      const entity = this.selectedEntity();
-      const propertyName = this.selectedPropertyName();
-      const relationName = this.selectedRelationName();
-
-      if (entity && this.currentRoute === 'editor') {
-        const normalizedEntityName = this.normalizeEntityName(entity.name);
-
-        if (propertyName) {
-          const normalizedPropertyName = this.normalizeEntityName(propertyName);
-          this.router.navigate([
-            '/design/editor/entity',
-            normalizedEntityName,
-            'property',
-            normalizedPropertyName,
-          ]);
-        } else if (relationName) {
-          const normalizedRelationName = this.normalizeEntityName(relationName);
-          this.router.navigate([
-            '/design/editor/entity',
-            normalizedEntityName,
-            'relation',
-            normalizedRelationName,
-          ]);
-        } else {
-          this.router.navigate(['/design/editor/entity', normalizedEntityName]);
-        }
-      }
-    });
-  }
-
-  ngOnInit(): void {
-    // Subscribe to route changes to update tab selection
+    this.syncStateFromUrl(this.router.url);
     this.router.events
-      .pipe(filter((event) => event instanceof NavigationEnd))
-      .subscribe(() => {
-        this.updateTabFromRoute();
-      });
-
-    // Handle initial route
-    this.updateTabFromRoute();
-  }
-
-  private updateTabFromRoute(): void {
-    const url = this.router.url;
-
-    if (url.includes('/design/editor')) {
-      this.currentRoute = 'editor';
-      this.currentTabIndex = 0;
-
-      // Extract entity, property, or relation name from URL if present
-      const propertyMatch = url.match(
-        /\/design\/editor\/entity\/([^/?]+)\/property\/([^/?]+)/
-      );
-      const relationMatch = url.match(
-        /\/design\/editor\/entity\/([^/?]+)\/relation\/([^/?]+)/
-      );
-      const entityMatch = url.match(/\/design\/editor\/entity\/([^/?]+)/);
-
-      if (propertyMatch && propertyMatch[1] && propertyMatch[2]) {
-        const entityName = this.denormalizeEntityName(propertyMatch[1]);
-        const propertyName = this.denormalizeEntityName(propertyMatch[2]);
-        this.designService.selectEntity(entityName);
-        this.designService.selectProperty(propertyName);
-      } else if (relationMatch && relationMatch[1] && relationMatch[2]) {
-        const entityName = this.denormalizeEntityName(relationMatch[1]);
-        const relationName = this.denormalizeEntityName(relationMatch[2]);
-        this.designService.selectEntity(entityName);
-        this.designService.selectRelation(relationName);
-      } else if (entityMatch && entityMatch[1]) {
-        const entityName = this.denormalizeEntityName(entityMatch[1]);
-        this.designService.selectEntity(entityName);
-        this.designService.selectProperty(null);
-        this.designService.selectRelation(null);
-      }
-    } else if (url.includes('/design/schema')) {
-      this.currentRoute = 'schema';
-      this.currentTabIndex = 1;
-    } else if (url.includes('/design/json')) {
-      this.currentRoute = 'json';
-      this.currentTabIndex = 2;
-    }
+      .pipe(
+        filter(
+          (event): event is NavigationEnd => event instanceof NavigationEnd
+        )
+      )
+      .subscribe((event) => this.syncStateFromUrl(event.urlAfterRedirects));
   }
 
   onTabChange(index: number): void {
-    const routes = ['editor', 'schema', 'json'];
-    const route = routes[index];
-
-    if (route === 'editor' && this.selectedEntity()) {
-      const entity = this.selectedEntity();
-      const normalizedName = entity
-        ? this.normalizeEntityName(entity.name)
-        : '';
-      if (!entity) return;
-      this.router.navigate(['/design/editor/entity', normalizedName]);
-    } else {
-      this.router.navigate(['/design', route]);
+    const docId =
+      this.extractDocId(this.router.url) ||
+      this.designService.getCurrentDocumentId() ||
+      'current';
+    if (index === 0) {
+      this.router.navigate(['/doc', docId, 'editor']);
+    } else if (index === 1) {
+      this.router.navigate(['/doc', docId, 'schema']);
+    } else if (index === 2) {
+      this.router.navigate(['/doc', docId, 'transform']);
+    } else if (index === 3) {
+      this.router.navigate(['/doc', docId, 'json']);
     }
   }
 
-  private normalizeEntityName(name: string): string {
-    return name
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-|-$/g, '');
+  private syncStateFromUrl(url: string): void {
+    const docId = this.extractDocId(url) ?? 'current';
+    const resolvedDocId = this.ensureDocumentLoaded(docId);
+
+    if (docId === 'current' && resolvedDocId) {
+      const nextUrl = url.replace(
+        '/doc/current',
+        `/doc/${encodeURIComponent(resolvedDocId)}`
+      );
+      if (nextUrl !== url) {
+        this.router.navigateByUrl(nextUrl, { replaceUrl: true });
+        this.syncTabFromUrl(nextUrl);
+        return;
+      }
+    }
+
+    this.syncTabFromUrl(url);
   }
 
-  private denormalizeEntityName(normalizedName: string): string {
-    const doc = this.designService.getCurrentDocument();
-    const entity = Array.from(doc.entities.values()).find(
-      (e: EntityDefinition) =>
-        this.normalizeEntityName(e.name) === normalizedName
-    );
-    return entity?.name || normalizedName;
+  private syncTabFromUrl(url: string): void {
+    if (url.includes('/schema')) {
+      this.currentTabIndex = 1;
+    } else if (url.includes('/transform')) {
+      this.currentTabIndex = 2;
+    } else if (url.includes('/json')) {
+      this.currentTabIndex = 3;
+    } else {
+      this.currentTabIndex = 0;
+    }
+  }
+
+  private extractDocId(url: string): string | null {
+    const match = url.match(/\/doc\/([^/]+)/);
+    return match ? decodeURIComponent(match[1]) : null;
+  }
+
+  private ensureDocumentLoaded(docId: string): string | null {
+    const currentId = this.designService.getCurrentDocumentId();
+
+    if (docId === 'current') {
+      if (!currentId) {
+        const docs = this.designService.getAllDocuments();
+        if (docs.length > 0) {
+          this.designService.loadDocumentById(docs[0].id);
+          this.router.navigate(['/doc', docs[0].id, 'editor']);
+          return docs[0].id;
+        } else {
+          const newId = this.designService.createDocument(
+            'My Design',
+            'Design document'
+          );
+          this.router.navigate(['/doc', newId, 'editor']);
+          return newId;
+        }
+      } else {
+        return currentId;
+      }
+    }
+
+    if (currentId === docId) return currentId;
+
+    const loaded = this.designService.loadDocumentById(docId);
+    if (!loaded) {
+      const fallbackId =
+        currentId ?? this.designService.getAllDocuments()[0]?.id ?? null;
+      if (fallbackId) {
+        this.router.navigate(['/doc', fallbackId, 'editor']);
+        return fallbackId;
+      } else {
+        const newId = this.designService.createDocument(
+          'My Design',
+          'Design document'
+        );
+        this.router.navigate(['/doc', newId, 'editor']);
+        return newId;
+      }
+    }
+    return docId;
   }
 
   async onExport(): Promise<void> {
@@ -230,7 +204,11 @@ export class App implements OnInit {
   }
 
   async onNew(): Promise<void> {
-    const nameDialogRef = this.dialog.open(PromptDialogComponent, {
+    const nameDialogRef = this.dialog.open<
+      PromptDialogComponent,
+      PromptDialogData,
+      string | null
+    >(PromptDialogComponent, {
       data: {
         title: 'New Document',
         message: '',
@@ -239,10 +217,15 @@ export class App implements OnInit {
       },
     });
 
-    const name = await firstValueFrom(nameDialogRef.afterClosed());
+    const nameResult = await firstValueFrom(nameDialogRef.afterClosed());
+    const name = typeof nameResult === 'string' ? nameResult.trim() : '';
     if (!name) return;
 
-    const descDialogRef = this.dialog.open(PromptDialogComponent, {
+    const descDialogRef = this.dialog.open<
+      PromptDialogComponent,
+      PromptDialogData,
+      string | null
+    >(PromptDialogComponent, {
       data: {
         title: 'Document Description',
         message: '',
@@ -251,8 +234,13 @@ export class App implements OnInit {
       },
     });
 
-    const description = await firstValueFrom(descDialogRef.afterClosed());
-    this.designService.createDocument(name, description || 'Design document');
+    const descResult = await firstValueFrom(descDialogRef.afterClosed());
+    const description =
+      typeof descResult === 'string' && descResult.trim()
+        ? descResult.trim()
+        : 'Design document';
+    const newId = this.designService.createDocument(name, description);
+    this.router.navigate(['/doc', newId, 'editor']);
   }
 
   async onDocuments(): Promise<void> {
@@ -283,7 +271,10 @@ export class App implements OnInit {
     switch (result.action) {
       case 'load':
         if (result.documentId) {
-          this.designService.loadDocumentById(result.documentId);
+          const loaded = this.designService.loadDocumentById(result.documentId);
+          if (loaded) {
+            this.router.navigate(['/doc', result.documentId, 'editor']);
+          }
         }
         break;
 
@@ -319,7 +310,9 @@ export class App implements OnInit {
 
         const newName = await firstValueFrom(promptRef.afterClosed());
         if (newName) {
-          this.designService.renameCurrentDocument(newName);
+          if (typeof newName === 'string' && newName.trim()) {
+            this.designService.renameCurrentDocument(newName.trim());
+          }
           // Reopen the dialog
           setTimeout(() => this.onDocuments(), 100);
         }
@@ -346,8 +339,7 @@ export class App implements OnInit {
     }
   }
 
-  onEntitySelected(entityName: string): void {
-    // Selection is now handled through state
-    this.designService.selectEntity(entityName);
+  onEntitySelected(): void {
+    // Selection is handled via router state
   }
 }

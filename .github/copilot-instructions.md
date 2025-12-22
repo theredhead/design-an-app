@@ -78,3 +78,9 @@ The transform tool converts design documents into SQL schemas for specific datab
 ### Access Control
 
 Built-in support for member management, groups, roles, and permissions with Keycloak integration.
+
+## Additional Resources
+
+- Review `AGENTS.md` for coding style and behavior guidelines
+- Refer to the `architecture/goal.md` for project goals and philosophy
+- Check `architecture/decisions.md` for architectural decisions and rationales

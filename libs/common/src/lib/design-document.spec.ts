@@ -1,9 +1,10 @@
-import { createInitialDesignDocument } from './design-document';
+import { DesignDocumentFactory } from './design-document.factory';
+import { asEntityName, asPropertyTypeName } from './design-document';
 
 describe('Design Document', () => {
-  describe('createInitialDesignDocument', () => {
+  describe('DesignDocumentFactory.createInitial', () => {
     it('should create a design document with initial entities', () => {
-      const doc = createInitialDesignDocument();
+      const doc = DesignDocumentFactory.createInitial();
 
       expect(doc.name).toBe('Platform Design');
       expect(doc.entities.size).toBeGreaterThan(0);
@@ -11,8 +12,8 @@ describe('Design Document', () => {
     });
 
     it('should include Member entity', () => {
-      const doc = createInitialDesignDocument();
-      const member = doc.entities.get('Member' as any);
+      const doc = DesignDocumentFactory.createInitial();
+      const member = doc.entities.get(asEntityName('Member'));
 
       expect(member).toBeDefined();
       expect(member?.isSystemEntity).toBe(true);
@@ -21,20 +22,20 @@ describe('Design Document', () => {
     });
 
     it('should include Group entity', () => {
-      const doc = createInitialDesignDocument();
-      const group = doc.entities.get('Group' as any);
+      const doc = DesignDocumentFactory.createInitial();
+      const group = doc.entities.get(asEntityName('Group'));
 
       expect(group).toBeDefined();
       expect(group?.isSystemEntity).toBe(true);
     });
 
     it('should include property types', () => {
-      const doc = createInitialDesignDocument();
+      const doc = DesignDocumentFactory.createInitial();
 
-      expect(doc.propertyTypes.has('string' as any)).toBe(true);
-      expect(doc.propertyTypes.has('email' as any)).toBe(true);
-      expect(doc.propertyTypes.has('datetime' as any)).toBe(true);
-      expect(doc.propertyTypes.has('boolean' as any)).toBe(true);
+      expect(doc.propertyTypes.has(asPropertyTypeName('string'))).toBe(true);
+      expect(doc.propertyTypes.has(asPropertyTypeName('email'))).toBe(true);
+      expect(doc.propertyTypes.has(asPropertyTypeName('datetime'))).toBe(true);
+      expect(doc.propertyTypes.has(asPropertyTypeName('boolean'))).toBe(true);
     });
   });
 });

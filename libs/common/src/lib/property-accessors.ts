@@ -1,9 +1,11 @@
 import {
-  IPropertyAccessor,
-  PropertyValue,
-  IDataReader,
-  IDataWriter,
+  type IPropertyAccessor,
+  type PropertyValue,
+  type IDataReader,
+  type IDataWriter,
 } from './design-document';
+
+// @note: this file is just an idea on how to implement property accessors but should not be considered complete or accurate
 
 /**
  * Base property accessor implementation

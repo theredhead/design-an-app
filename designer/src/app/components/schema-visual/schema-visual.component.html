@@ -1,0 +1,34 @@
+<div class="schema-visual">
+  <div class="toolbar">
+    <h2>Visual Schema</h2>
+    <div class="actions">
+      <button mat-raised-button color="primary" (click)="copySyntax()">
+        <mat-icon>content_copy</mat-icon>
+        Copy
+      </button>
+      <button mat-raised-button (click)="refreshDiagram()">
+        <mat-icon>refresh</mat-icon>
+        Refresh
+      </button>
+      <button mat-stroked-button (click)="zoomOut()" title="Zoom out">
+        <mat-icon>zoom_out</mat-icon>
+      </button>
+      <button mat-stroked-button (click)="zoomIn()" title="Zoom in">
+        <mat-icon>zoom_in</mat-icon>
+      </button>
+      <button mat-stroked-button (click)="resetZoom()" title="Reset zoom">
+        <mat-icon>center_focus_strong</mat-icon>
+      </button>
+    </div>
+  </div>
+
+  <div class="mermaid-container" [class.dark]="isDarkMode">
+    <div
+      #mermaidDiv
+      class="mermaid-content"
+      [style.transform]="'scale(' + scale() + ') '"
+      [style.transformOrigin]="'top left'"
+      [style.width]="100 / scale() + '%'"
+    ></div>
+  </div>
+</div>

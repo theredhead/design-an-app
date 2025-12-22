@@ -17,7 +17,8 @@
     "paths": {
       "@platform/common": ["libs/common/src/index.ts"],
       "@platform/ui-kit": ["libs/ui-kit/src/index.ts"],
-      "@platform/ui-blocks": ["libs/ui-blocks/src/index.ts"]
+      "@platform/ui-blocks": ["libs/ui-blocks/src/index.ts"],
+      "@angular/material/types/*": ["designer/src/angular-material-type-stubs.ts"]
     }
   },
   "exclude": ["node_modules", "tmp"]

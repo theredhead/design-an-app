@@ -1,0 +1,90 @@
+<mat-card class="section-card mat-elevation-z8">
+  <mat-card-title-group>
+    <mat-card-title>Indices</mat-card-title>
+    <button
+      mat-raised-button
+      color="primary"
+      (click)="addIndex.emit()"
+      class="align-end"
+    >
+      <mat-icon>add</mat-icon> Add Index
+    </button>
+  </mat-card-title-group>
+  <mat-card-content>
+    @if (indices.length === 0) {
+    <div class="empty">No indices defined yet</div>
+    } @if (indices.length > 0) {
+    <table mat-table [dataSource]="indices">
+      <ng-container matColumnDef="name">
+        <th mat-header-cell *matHeaderCellDef>Name</th>
+        <td mat-cell *matCellDef="let idx; let i = index">
+          <div class="name-cell">
+            <div class="display-name">{{ idx.name }}</div>
+          </div>
+        </td>
+      </ng-container>
+      <ng-container matColumnDef="properties">
+        <th mat-header-cell *matHeaderCellDef>Properties</th>
+        <td mat-cell *matCellDef="let idx; let i = index">
+          <div class="properties-cell">
+            <span *ngFor="let prop of idx.properties; let last = last">
+              {{ prop }}<span *ngIf="!last">, </span>
+            </span>
+          </div>
+        </td>
+      </ng-container>
+      <ng-container matColumnDef="sortOrder">
+        <th mat-header-cell *matHeaderCellDef>Sort Order</th>
+        <td mat-cell *matCellDef="let idx; let i = index">
+          <span>{{ idx.sortOrder === 'asc' ? 'Ascending' : 'Descending' }}</span>
+        </td>
+      </ng-container>
+      <ng-container matColumnDef="unique">
+        <th mat-header-cell *matHeaderCellDef>Unique</th>
+        <td mat-cell *matCellDef="let idx">{{ idx.unique ? 'Yes' : 'No' }}</td>
+      </ng-container>
+      <ng-container matColumnDef="clustered">
+        <th mat-header-cell *matHeaderCellDef>Clustered</th>
+        <td mat-cell *matCellDef="let idx">{{ idx.clustered ? 'Yes' : 'No' }}</td>
+      </ng-container>
+      <ng-container matColumnDef="actions">
+        <th mat-header-cell *matHeaderCellDef>Actions</th>
+        <td mat-cell *matCellDef="let idx; let i = index">
+          <button mat-icon-button (click)="onDeleteIndex(i)">
+            <mat-icon>delete</mat-icon>
+          </button>
+        </td>
+      </ng-container>
+      <tr
+        mat-header-row
+        *matHeaderRowDef="[
+          'name',
+          'properties',
+          'sortOrder',
+          'unique',
+          'clustered',
+          'actions'
+        ]"
+      ></tr>
+      <tr
+        mat-row
+        *matRowDef="
+          let row;
+          columns: [
+            'name',
+            'properties',
+            'sortOrder',
+            'unique',
+            'clustered',
+            'actions'
+          ];
+          let i = index
+        "
+        (click)="onSelectIndex(row, i)"
+        [class.selected]="isSelected(row)"
+        class="clickable-row"
+      ></tr>
+    </table>
+    }
+  </mat-card-content>
+</mat-card>
