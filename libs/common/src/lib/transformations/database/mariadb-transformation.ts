@@ -18,6 +18,7 @@ export class MariaDbTransformation implements Transformation<string> {
   async apply(input: DesignDocument): Promise<string> {
     this.scriptChumks = [];
     this.writeEntities(input);
+    this.writeHistoryTriggers(input);
     this.writeIndices(input);
     this.writeRelations(input);
     this.writeJunctionTables(input);
@@ -41,7 +42,7 @@ export class MariaDbTransformation implements Transformation<string> {
           isSystemEntity: true,
           abstract: false,
         };
-        const historySqlScript = this.writeEntity(input, historyEntity);
+        const historySqlScript = this.writeEntity(input, historyEntity, true);
         this.scriptChumks.push(historySqlScript);
       }
     }
@@ -113,17 +114,22 @@ export class MariaDbTransformation implements Transformation<string> {
 
   private writeEntity(
     document: DesignDocument,
-    entity: EntityDefinition
+    entity: EntityDefinition,
+    isHistoryTable = false
   ): string {
     const rowIdentitySqlType = this.mapRowIdentityToSqlType(document);
     let sql = `CREATE TABLE ${this.quoteName(entity.name)} (\n`;
     const columnDefs: string[] = [];
-    // Add primary key column
-    const isAutoIncrement = document.rowIdentityType === 'uint64';
+    if (isHistoryTable) {
+      columnDefs.push(
+        `  ${this.quoteSystemName('logId')} BIGINT UNSIGNED AUTO_INCREMENT`
+      );
+    }
+    // Add primary key column (auto-increment only on base tables)
+    const isAutoIncrement =
+      document.rowIdentityType === 'uint64' && !isHistoryTable;
     columnDefs.push(
-      `  ${this.quoteName(
-        document.rowIdentityName
-      )} ${rowIdentitySqlType} PRIMARY KEY ${
+      `  ${this.quoteName(document.rowIdentityName)} ${rowIdentitySqlType} ${
         isAutoIncrement ? 'AUTO_INCREMENT' : ''
       }`
     );
@@ -174,9 +180,8 @@ export class MariaDbTransformation implements Transformation<string> {
         `  ${this.quoteSystemName('deletedBy')} ${rowIdentitySqlType} NULL`
       );
     }
-    if (entity.history) {
-      // also create history table.
-      columnDefs.push(`  ${this.quoteSystemName('version')} INT`);
+    if (isHistoryTable) {
+      columnDefs.push(`  ${this.quoteSystemName('modification')} VARCHAR(10)`);
     }
     if (entity.accessControl) {
       columnDefs.push(
@@ -184,7 +189,11 @@ export class MariaDbTransformation implements Transformation<string> {
       );
     }
 
-    sql += columnDefs.join(',\n');
+    const primaryKey = isHistoryTable
+      ? `PRIMARY KEY (${this.quoteSystemName('logId')})`
+      : `PRIMARY KEY (${this.quoteName(document.rowIdentityName)})`;
+
+    sql += [...columnDefs, `  ${primaryKey}`].join(',\n');
     sql += `\n);`;
 
     return sql;
@@ -195,7 +204,11 @@ export class MariaDbTransformation implements Transformation<string> {
       for (const relation of entity.relations.filter(
         (r) => r.relationType !== 'one-to-one'
       )) {
-        const sqlScript = this.generateSqlScriptForRelation(entity, relation);
+        const sqlScript = this.generateSqlScriptForRelation(
+          input,
+          entity,
+          relation
+        );
         if (sqlScript) {
           this.scriptChumks.push(sqlScript);
         }
@@ -218,26 +231,116 @@ export class MariaDbTransformation implements Transformation<string> {
   }
 
   private generateSqlScriptForRelation(
+    document: DesignDocument,
     entity: EntityDefinition,
     relation: RelationDefinition
   ): string {
-    if (!relation.foreignKeyProperties?.length) {
-      return '';
-    }
-    const idName = '_rowId'; // take from document!
-    // const fkCols = relation.foreignKeyProperties
-    //   .map((p) => this.quoteName(p))
-    //   .join(', ');
-    const fkCols = this.quoteSystemName(normalizeName(relation.name));
-
+    // Foreign key column was generated in writeEntity as _<relation.name>
+    const fkCol = this.quoteSystemName(relation.name);
+    const targetId = this.quoteName(document.rowIdentityName);
     const target = this.quoteName(relation.targetEntity);
     const constraint = this.quoteName(`${entity.name}_${relation.name}_fk`);
 
     return `ALTER TABLE ${this.quoteName(
       entity.name
-    )} ADD CONSTRAINT ${constraint} FOREIGN KEY (${fkCols}) REFERENCES ${target}(${idName}) ${this.fkDeleteUpdateClause(
+    )} ADD CONSTRAINT ${constraint} FOREIGN KEY (${fkCol}) REFERENCES ${target}(${targetId}) ${this.fkDeleteUpdateClause(
       relation
     )};`;
+  }
+
+  private writeHistoryTriggers(document: DesignDocument): void {
+    for (const entity of document.entities.values()) {
+      if (!entity.history || entity.abstract) {
+        continue;
+      }
+
+      const logTable = `${entity.name}_log`;
+      const columns = this.getEntityColumnNames(document, entity);
+      const quotedColumns = columns.map((col) => this.quoteName(col));
+
+      const buildValues = (rowAlias: 'NEW' | 'OLD') =>
+        columns
+          .map((col) =>
+            col === '_modification'
+              ? `'${rowAlias === 'NEW' ? 'INSERT' : 'DELETE'}'`
+              : `${rowAlias}.${this.quoteName(col)}`
+          )
+          .join(', ');
+
+      this.scriptChumks.push(
+        `CREATE TRIGGER ${this.quoteName(
+          `${entity.name}_history_ai`
+        )} AFTER INSERT ON ${this.quoteName(
+          entity.name
+        )} FOR EACH ROW INSERT INTO ${this.quoteName(
+          logTable
+        )} (${quotedColumns.join(', ')}) VALUES (${buildValues('NEW')});`
+      );
+
+      this.scriptChumks.push(
+        `CREATE TRIGGER ${this.quoteName(
+          `${entity.name}_history_au`
+        )} AFTER UPDATE ON ${this.quoteName(
+          entity.name
+        )} FOR EACH ROW INSERT INTO ${this.quoteName(logTable)} (${quotedColumns.join(
+          ', '
+        )}) VALUES (${columns
+          .map((col) =>
+            col === '_modification'
+              ? `'UPDATE'`
+              : `NEW.${this.quoteName(col)}`
+          )
+          .join(', ')});`
+      );
+
+      this.scriptChumks.push(
+        `CREATE TRIGGER ${this.quoteName(
+          `${entity.name}_history_ad`
+        )} AFTER DELETE ON ${this.quoteName(
+          entity.name
+        )} FOR EACH ROW INSERT INTO ${this.quoteName(
+          logTable
+        )} (${quotedColumns.join(', ')}) VALUES (${buildValues('OLD')});`
+      );
+    }
+  }
+
+  private getEntityColumnNames(
+    document: DesignDocument,
+    entity: EntityDefinition
+  ): string[] {
+    const columns: string[] = [document.rowIdentityName];
+
+    const baseEntity = entity.baseEntity
+      ? document.entities.get(asEntityName(entity.baseEntity))
+      : null;
+
+    const properties = baseEntity
+      ? [...baseEntity.properties, ...entity.properties]
+      : entity.properties;
+
+    columns.push(...properties.map((p) => p.name));
+
+    for (const relation of entity.relations.filter(
+      (r) => r.relationType !== 'one-to-one'
+    )) {
+      columns.push(`_${relation.name}`);
+    }
+
+    if (entity.audit) {
+      columns.push('_createdAt', '_createdBy', '_updatedAt', '_updatedBy');
+    }
+    if (entity.softDelete) {
+      columns.push('_deletedAt', '_deletedBy');
+    }
+    if (entity.history) {
+      columns.push('_modification');
+    }
+    if (entity.accessControl) {
+      columns.push('_owner');
+    }
+
+    return columns;
   }
 
   private fkDeleteUpdateClause(
