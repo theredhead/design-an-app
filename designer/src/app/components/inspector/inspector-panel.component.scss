@@ -16,6 +16,22 @@
 .w-100 {
   width: 100%;
 }
+
+:host ::ng-deep .inspector-panel .mat-mdc-form-field {
+  width: 100%;
+  display: block;
+}
+
+:host ::ng-deep .inspector-panel .mat-mdc-text-field-wrapper,
+:host ::ng-deep .inspector-panel .mat-mdc-form-field-infix {
+  width: 100%;
+}
+
+.inspector-panel mat-card-content {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
 h2 {
   margin-top: 0;
 }

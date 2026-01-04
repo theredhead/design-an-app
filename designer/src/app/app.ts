@@ -10,10 +10,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { AlertDialogComponent } from './dialogs/alert-dialog.component';
 import { ConfirmDialogComponent } from './dialogs/confirm-dialog.component';
-import {
-  PromptDialogComponent,
-  type PromptDialogData,
-} from './dialogs/prompt-dialog.component';
+import { PromptDialogComponent } from './dialogs/prompt-dialog.component';
 import {
   DocumentPickerDialogComponent,
   type DocumentPickerResult,
@@ -203,44 +200,23 @@ export class App {
     input.click();
   }
 
-  async onNew(): Promise<void> {
-    const nameDialogRef = this.dialog.open<
-      PromptDialogComponent,
-      PromptDialogData,
-      string | null
-    >(PromptDialogComponent, {
-      data: {
-        title: 'New Document',
-        message: '',
-        placeholder: 'Document name',
-        value: 'My Design',
-      },
-    });
-
-    const nameResult = await firstValueFrom(nameDialogRef.afterClosed());
-    const name = typeof nameResult === 'string' ? nameResult.trim() : '';
-    if (!name) return;
-
-    const descDialogRef = this.dialog.open<
-      PromptDialogComponent,
-      PromptDialogData,
-      string | null
-    >(PromptDialogComponent, {
-      data: {
-        title: 'Document Description',
-        message: '',
-        placeholder: 'Description (optional)',
-        value: 'Design document',
-      },
-    });
-
-    const descResult = await firstValueFrom(descDialogRef.afterClosed());
-    const description =
-      typeof descResult === 'string' && descResult.trim()
-        ? descResult.trim()
-        : 'Design document';
+  onNew(): void {
+    const { name, description } = this.buildNewDocumentDefaults();
     const newId = this.designService.createDocument(name, description);
     this.router.navigate(['/doc', newId, 'editor']);
+  }
+
+  private buildNewDocumentDefaults(): { name: string; description: string } {
+    const baseName = 'New Design';
+    const existingNames = new Set(
+      this.designService.getAllDocuments().map((d) => d.name)
+    );
+    let name = baseName;
+    let counter = 2;
+    while (existingNames.has(name)) {
+      name = `${baseName} ${counter++}`;
+    }
+    return { name, description: 'Design document' };
   }
 
   async onDocuments(): Promise<void> {

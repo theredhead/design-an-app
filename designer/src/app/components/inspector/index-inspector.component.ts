@@ -1,4 +1,12 @@
-import { Component, ElementRef, ViewChild, input, output } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  ViewChild,
+  input,
+  output,
+  OnChanges,
+  SimpleChanges,
+} from '@angular/core';
 import { COMMA, ENTER } from '@angular/cdk/keycodes';
 import type { InspectorSelection } from '../inspector-selection.model';
 import { CommonModule } from '@angular/common';
@@ -34,7 +42,7 @@ import { normalizeName } from '@platform/common';
   ],
   templateUrl: './index-inspector.component.html',
 })
-export class IndexInspectorComponent {
+export class IndexInspectorComponent implements OnChanges {
   selection = input<Extract<InspectorSelection, { type: 'index' }> | null>(
     null
   );
@@ -47,17 +55,29 @@ export class IndexInspectorComponent {
 
   @ViewChild('propertyInput') propertyInput?: ElementRef<HTMLInputElement>;
 
+  displayNameInput = '';
+
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes['selection']) {
+      const sel = this.selection();
+      this.displayNameInput = sel?.data?.displayName || sel?.data?.name || '';
+    }
+  }
+
   onSave() {
     if (this.readOnly()) return;
     this.ensureName();
     this.save.emit(this.selection());
   }
 
-  onDisplayNameChange(value: string) {
+  onDisplayNameBlur(): void {
     if (this.readOnly()) return;
     const sel = this.selection();
     if (sel?.type === 'index' && sel.data) {
-      sel.data.name = normalizeName(value || 'index');
+      sel.data.displayName = this.displayNameInput;
+      const normalized = normalizeName(this.displayNameInput || 'index');
+      sel.data.name = normalized;
+      this.onSave();
     }
   }
 

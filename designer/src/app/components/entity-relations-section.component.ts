@@ -44,8 +44,14 @@ import { MatCardModule } from '@angular/material/card';
           </ng-container>
           @if (!entity().isSystemEntity) {
           <ng-container matColumnDef="actions">
-            <th mat-header-cell *matHeaderCellDef>Actions</th>
-            <td mat-cell *matCellDef="let rel; let i = index">
+            <th mat-header-cell *matHeaderCellDef class="actions-col">
+              Actions
+            </th>
+            <td
+              mat-cell
+              *matCellDef="let rel; let i = index"
+              class="actions-col"
+            >
               <button mat-icon-button (click)="onDeleteRelation(i)">
                 <mat-icon>delete</mat-icon>
               </button>
@@ -95,6 +101,10 @@ import { MatCardModule } from '@angular/material/card';
 
       .align-end {
         margin-left: auto;
+      }
+
+      .actions-col {
+        text-align: right;
       }
     `,
   ],

@@ -538,6 +538,8 @@ export class EntityEditorComponent {
       foreignKeyProperties: [],
       reverseRelationName: '',
       reverseRelationDisplayName: '',
+      onDelete: 'restrict' as const,
+      onUpdate: 'restrict' as const,
     };
     this.designService.addRelation(currentEntity.name, relation);
     this.navigateToRelation(relation);

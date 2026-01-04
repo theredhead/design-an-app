@@ -2,6 +2,7 @@
  * Defines an index on an entity.
  */
 export interface EntityIndexDefinition {
+  displayName?: string;
   name: string;
   properties: string[];
   sortOrder: 'asc' | 'desc';
@@ -84,6 +85,7 @@ export function normalizeName(
 export type PropertyTypeName = string & {
   readonly __brand: 'PropertyTypeName';
 };
+export const ROW_IDENTITY_PROPERTY_TYPE = 'rowIdentity' as PropertyTypeName;
 export type EntityName = string & { readonly __brand: 'EntityName' };
 export type PropertyName = string & { readonly __brand: 'PropertyName' };
 
@@ -181,10 +183,12 @@ export class RelationDefinition {
     | 'one-to-many'
     | 'many-to-one'
     | 'many-to-many' = 'one-to-one';
+  public onDelete: 'cascade' | 'set-null' | 'restrict' = 'restrict'; // behavior on delete of target entity
+  public onUpdate: 'cascade' | 'restrict' = 'restrict'; // behavior on update of target entity primary key
   public isRequired = false; // whether the relation is required (non-nullable foreign key)
   public foreignKeyProperties: PropertyName[] = []; // list of property names in this entity that form the foreign key;
   public reverseRelationName?: string = ''; // name of the relation in the target entity that points back to this entity;
-  public reverseRelationDisplayName?: string = ''; // display name for the reverse relation
+  public reverseRelationDisplayName?: string = ''; // optional display name for reverse relation (unused)
 }
 
 /**
@@ -299,6 +303,13 @@ export class DesignDocumentBuilder {
   public setRowIdentityName(name: string): this {
     this.doc.rowIdentityName = name;
     return this;
+  }
+
+  /**
+   * Gets the default primary key type for entities in this design.
+   */
+  public getRowIdentityType(): DesignDocument['rowIdentityType'] {
+    return this.doc.rowIdentityType;
   }
 
   /**
@@ -492,6 +503,8 @@ export class DesignDocumentBuilder {
       foreignKeyProperties?: string[];
       reverseRelationName?: string;
       reverseRelationDisplayName?: string;
+      onDelete?: RelationDefinition['onDelete'];
+      onUpdate?: RelationDefinition['onUpdate'];
     }
   ): this {
     const entity = this.doc.entities.get(asEntityName(entityName));
@@ -514,6 +527,8 @@ export class DesignDocumentBuilder {
       ),
       reverseRelationName: config.reverseRelationName || '',
       reverseRelationDisplayName: config.reverseRelationDisplayName || '',
+      onDelete: config.onDelete ?? 'restrict',
+      onUpdate: config.onUpdate ?? 'restrict',
     } as RelationDefinition);
     return this;
   }
@@ -579,6 +594,11 @@ export function createInitialDesignDocument(): DesignDocument {
     // File and binary
     .addPropertyType('file', 'File reference', 'FileAccessor')
     .addPropertyType('uuid', 'UUID', 'UUIDAccessor')
+    .addPropertyType(
+      ROW_IDENTITY_PROPERTY_TYPE,
+      'Row identity placeholder that resolves to the configured row identity type',
+      'UUIDAccessor'
+    )
 
     // JSON
     .addPropertyType('json', 'JSON object', 'JSONAccessor');
@@ -691,7 +711,7 @@ export function createInitialDesignDocument(): DesignDocument {
     targetEntity: 'Member',
     relationType: 'many-to-many',
     reverseRelationName: 'groups',
-    reverseRelationDisplayName: 'Groups',
+    reverseRelationDisplayName: '',
   });
 
   // Create Channel entity
@@ -757,21 +777,7 @@ export function createInitialDesignDocument(): DesignDocument {
       name: 'recordId',
       helpText: 'The specific record this ACL applies to',
       description: 'ID of the specific record being protected',
-      type: 'string',
-      isNullable: false,
-    })
-    .addProperty('AccessControl', 'Channel ID', {
-      name: 'channelId',
-      helpText: 'Optional channel scope',
-      description: 'If set, permission only applies within this channel',
-      type: 'string',
-      isNullable: true,
-    })
-    .addProperty('AccessControl', 'Group ID', {
-      name: 'groupId',
-      helpText: 'The group receiving this permission',
-      description: 'Group ID (includes personal member groups)',
-      type: 'string',
+      type: ROW_IDENTITY_PROPERTY_TYPE,
       isNullable: false,
     })
     .addProperty('AccessControl', 'Permission', {
@@ -802,7 +808,7 @@ export function createInitialDesignDocument(): DesignDocument {
       relationType: 'many-to-one',
       foreignKeyProperties: ['groupId'],
       reverseRelationName: 'AccessControls',
-      reverseRelationDisplayName: 'Record ACLs',
+      reverseRelationDisplayName: '',
     })
     .addRelation('AccessControl', 'Channel', {
       name: 'channel',
@@ -811,7 +817,7 @@ export function createInitialDesignDocument(): DesignDocument {
       relationType: 'many-to-one',
       foreignKeyProperties: ['channelId'],
       reverseRelationName: 'AccessControls',
-      reverseRelationDisplayName: 'Record ACLs',
+      reverseRelationDisplayName: '',
     });
 
   return builder.build();

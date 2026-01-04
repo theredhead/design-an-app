@@ -4,7 +4,13 @@
   <ng-container *ngIf="sel.data as data">
   <mat-form-field appearance="outline" class="w-100">
     <mat-label>Display Name</mat-label>
-    <input matInput [disabled]="readOnly()" [(ngModel)]="data.displayName" (ngModelChange)="onDisplayNameChange($event)" (blur)="onSave()" />
+    <input
+      matInput
+      [disabled]="readOnly()"
+      [ngModel]="displayNameInput"
+      (ngModelChange)="displayNameInput = $event"
+      (blur)="onDisplayNameBlur()"
+    />
   </mat-form-field>
   <mat-form-field appearance="outline" class="w-100">
     <mat-label>Description</mat-label>
@@ -30,6 +36,23 @@
   </mat-form-field>
 
   <mat-form-field appearance="outline" class="w-100">
+    <mat-label>On Delete</mat-label>
+    <mat-select [disabled]="readOnly()" [(ngModel)]="data.onDelete" (selectionChange)="onSave()">
+      <mat-option value="restrict">Restrict</mat-option>
+      <mat-option value="cascade">Cascade</mat-option>
+      <mat-option value="set-null">Set NULL</mat-option>
+    </mat-select>
+  </mat-form-field>
+
+  <mat-form-field appearance="outline" class="w-100">
+    <mat-label>On Update</mat-label>
+    <mat-select [disabled]="readOnly()" [(ngModel)]="data.onUpdate" (selectionChange)="onSave()">
+      <mat-option value="restrict">Restrict</mat-option>
+      <mat-option value="cascade">Cascade</mat-option>
+    </mat-select>
+  </mat-form-field>
+
+  <mat-form-field appearance="outline" class="w-100">
     <mat-label>Reverse Relation Name</mat-label>
     <mat-select [disabled]="readOnly()" [ngModel]="data.reverseRelationName || ''" (ngModelChange)="onReverseRelationChange($event)">
       <mat-option value="">None</mat-option>
@@ -40,10 +63,6 @@
         {{ rel.displayName || rel.name }}
       </mat-option>
     </mat-select>
-  </mat-form-field>
-  <mat-form-field appearance="outline" class="w-100">
-    <mat-label>Reverse Relation Display Name</mat-label>
-    <input matInput [disabled]="readOnly()" [(ngModel)]="data.reverseRelationDisplayName" (blur)="onSave()" />
   </mat-form-field>
   </ng-container>
 </ng-container>

@@ -1,4 +1,4 @@
-import { Component, input, output } from '@angular/core';
+import { Component, effect, input, output } from '@angular/core';
 import type { InspectorSelection } from '../inspector-selection.model';
 import type { EntityDefinition, RelationDefinition } from '@platform/common';
 import { asPropertyName, normalizeName } from '@platform/common';
@@ -33,6 +33,15 @@ export class RelationInspectorComponent {
   save = output<InspectorSelection | null>();
   deselect = output<void>();
 
+  displayNameInput = '';
+
+  public constructor() {
+    effect(() => {
+      const sel = this.selection();
+      this.displayNameInput = sel?.data.displayName || '';
+    });
+  }
+
   onSave() {
     if (this.readOnly()) return;
     this.ensureName();
@@ -40,11 +49,14 @@ export class RelationInspectorComponent {
     this.save.emit(this.selection());
   }
 
-  onDisplayNameChange(value: string) {
+  onDisplayNameBlur(): void {
     if (this.readOnly()) return;
     const sel = this.selection();
     if (sel?.type === 'relation' && sel.data) {
-      sel.data.displayName = value;
+      sel.data.displayName = this.displayNameInput;
+      const normalized = normalizeName(sel.data.displayName || 'relation');
+      sel.data.name = normalized;
+      this.onSave();
     }
   }
 
@@ -70,14 +82,6 @@ export class RelationInspectorComponent {
     const sel = this.selection();
     if (sel?.type === 'relation' && sel.data) {
       sel.data.reverseRelationName = value || '';
-      if (value) {
-        const match = this.reverseRelationCandidates().find(
-          (r) => r.name === value
-        );
-        if (match) {
-          sel.data.reverseRelationDisplayName = match.displayName || match.name;
-        }
-      }
       this.onSave();
     }
   }
@@ -87,9 +91,7 @@ export class RelationInspectorComponent {
     const sel = this.selection();
     if (sel?.type !== 'relation' || !sel.data) return;
     const normalized = normalizeName(sel.data.displayName || 'relation');
-    if (force || !sel.data.name || sel.data.name.length === 0) {
-      sel.data.name = normalized;
-    }
+    sel.data.name = normalized;
   }
 
   private ensureForeignKey() {

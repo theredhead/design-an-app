@@ -4,7 +4,13 @@
   <ng-container *ngIf="sel.data as data">
   <mat-form-field appearance="outline" class="w-100">
     <mat-label>Name</mat-label>
-    <input matInput [disabled]="readOnly()" [(ngModel)]="data.name" (ngModelChange)="onDisplayNameChange($event)" (blur)="onSave()" />
+    <input
+      matInput
+      [disabled]="readOnly()"
+      [ngModel]="displayNameInput"
+      (ngModelChange)="displayNameInput = $event"
+      (blur)="onDisplayNameBlur()"
+    />
   </mat-form-field>
   <mat-form-field appearance="outline" class="w-100">
     <mat-label>Properties</mat-label>

@@ -95,11 +95,32 @@ export function designReducer(
         ...state.document,
         entities: new Map(state.document.entities),
       };
+
+      const existingKey = Array.from(newDocument.entities.entries()).find(
+        ([, entity]) => entity === action.payload.entity
+      )?.[0];
+      const selectedKey =
+        state.selectedEntityName &&
+        state.selectedEntityName !== action.payload.name &&
+        newDocument.entities.has(asEntityName(state.selectedEntityName))
+          ? asEntityName(state.selectedEntityName)
+          : null;
+      const renameSourceKey = existingKey ?? selectedKey;
+
+      if (renameSourceKey && renameSourceKey !== entityName) {
+        newDocument.entities.delete(renameSourceKey);
+      }
       newDocument.entities.set(entityName, action.payload.entity);
 
       return {
         ...state,
         document: newDocument,
+        selectedEntityName:
+          state.selectedEntityName &&
+          renameSourceKey &&
+          state.selectedEntityName === renameSourceKey
+            ? action.payload.name
+            : state.selectedEntityName,
         isDirty: true,
       };
     }

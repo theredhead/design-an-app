@@ -48,8 +48,8 @@
         <td mat-cell *matCellDef="let idx">{{ idx.clustered ? 'Yes' : 'No' }}</td>
       </ng-container>
       <ng-container matColumnDef="actions">
-        <th mat-header-cell *matHeaderCellDef>Actions</th>
-        <td mat-cell *matCellDef="let idx; let i = index">
+        <th mat-header-cell *matHeaderCellDef class="actions-col">Actions</th>
+        <td mat-cell *matCellDef="let idx; let i = index" class="actions-col">
           <button mat-icon-button (click)="onDeleteIndex(i)">
             <mat-icon>delete</mat-icon>
           </button>

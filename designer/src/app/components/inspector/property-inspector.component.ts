@@ -1,4 +1,11 @@
-import { Component, EventEmitter, Input, Output } from '@angular/core';
+import {
+  Component,
+  EventEmitter,
+  Input,
+  OnChanges,
+  Output,
+  SimpleChanges,
+} from '@angular/core';
 import type { MatChipInputEvent } from '@angular/material/chips';
 import type { InspectorSelection } from '../inspector-selection.model';
 
@@ -11,6 +18,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatOptionModule } from '@angular/material/core';
 import { MatSelectModule } from '@angular/material/select';
 import { MatIconModule } from '@angular/material/icon';
+import { normalizeName } from '@platform/common';
 
 @Component({
   selector: 'app-property-inspector',
@@ -29,7 +37,7 @@ import { MatIconModule } from '@angular/material/icon';
   templateUrl: './property-inspector.component.html',
   styleUrls: ['./property-inspector.component.scss'],
 })
-export class PropertyInspectorComponent {
+export class PropertyInspectorComponent implements OnChanges {
   @Input() selection!: Extract<InspectorSelection, { type: 'property' }>;
   @Input() propertyTypeNames: string[] = [];
   @Input() propertyTypeArgs: Record<string, string | number> | null = null;
@@ -42,6 +50,14 @@ export class PropertyInspectorComponent {
   @Output() save = new EventEmitter<void>();
   @Output() deselect = new EventEmitter<void>();
 
+  displayNameInput = '';
+
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes['selection']) {
+      this.displayNameInput = this.selection?.data.displayName || '';
+    }
+  }
+
   onInputChange(key: string, value: unknown) {
     if (this.readOnly) return;
     this.inputChange.emit({ key, value });
@@ -49,6 +65,15 @@ export class PropertyInspectorComponent {
   onAccessorArgsChange() {
     if (this.readOnly) return;
     this.accessorArgsChange.emit();
+  }
+  commitDisplayName(): void {
+    if (this.readOnly) return;
+    this.onInputChange('displayName', this.displayNameInput);
+    this.onInputChange(
+      'name',
+      normalizeName(this.displayNameInput || 'property')
+    );
+    this.onSave();
   }
   addEnumValue(event: MatChipInputEvent) {
     if (this.readOnly) return;

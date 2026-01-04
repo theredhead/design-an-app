@@ -6,9 +6,9 @@
     <input
       matInput
       [disabled]="readOnly"
-      [ngModel]="sel.data.displayName"
-      (ngModelChange)="onInputChange('displayName', $event)"
-      (blur)="onSave()"
+      [ngModel]="displayNameInput"
+      (ngModelChange)="displayNameInput = $event"
+      (blur)="commitDisplayName()"
     />
   </mat-form-field>
 
